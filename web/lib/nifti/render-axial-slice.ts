@@ -1,15 +1,18 @@
 /**
  * Decode a NIfTI (.nii / .nii.gz) and render one axial slice to a data URL.
- * Brain-window style display for demo previews (not a radiology workstation).
+ * Brain-window display for previews (not a radiology workstation).
  */
 
-const BRAIN_MIN = 0;
-const BRAIN_MAX = 80;
+/** Same HU window as the inference pipeline (src/inference/overlay.py). */
+const BRAIN_MIN = -40;
+const BRAIN_MAX = 120;
 
 type NiftiHeader = {
   dims: number[];
   datatypeCode: number;
   numBitsPerVoxel: number;
+  scl_slope?: number;
+  scl_inter?: number;
 };
 
 type NiftiModule = {
@@ -34,8 +37,11 @@ function typedArrayFor(
   else if (code === 512) raw = new Uint16Array(buffer);
   else raw = new Float32Array(buffer);
 
+  // NIfTI: a slope of 0 or NaN means "no scaling".
+  const slope = Number.isFinite(header.scl_slope) && header.scl_slope !== 0 ? header.scl_slope! : 1;
+  const inter = slope !== 1 || Number.isFinite(header.scl_inter) ? (header.scl_inter ?? 0) || 0 : 0;
   const out = new Float32Array(raw.length);
-  for (let i = 0; i < raw.length; i++) out[i] = Number(raw[i]);
+  for (let i = 0; i < raw.length; i++) out[i] = Number(raw[i]) * slope + inter;
   return out;
 }
 

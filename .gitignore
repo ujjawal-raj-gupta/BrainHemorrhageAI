@@ -51,6 +51,7 @@ reports/*
 reports/external_dataset/**/predictions/
 reports/external_dataset/**/overlays/
 reports/external_dataset/**/curves/
+reports/external_dataset/**/logs/
 
 # Packaged weights (publish as a GitHub Release, not git)
 model-weights*.tar.gz

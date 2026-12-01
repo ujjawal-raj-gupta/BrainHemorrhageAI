@@ -184,6 +184,12 @@ def parity_monai(factory: InferenceFactory, n_cases: int) -> pd.DataFrame:
 
 
 def parity_nnunet(factory: InferenceFactory, model_id: str) -> pd.DataFrame:
+    finding = SEG_CQ500_REPORTS / "parity" / "NNUNET_PARITY_FINDING.md"
+    if finding.is_file():
+        raise SystemExit(
+            "harvested_nnunet_scores.csv pairs EDH_02 predictions with EDH_2 ground truth, so it "
+            f"cannot serve as an nnU-Net parity reference. See {finding}."
+        )
     if not HARVESTED_NNUNET.is_file():
         raise SystemExit(f"Missing {HARVESTED_NNUNET}")
     harvested = pd.read_csv(HARVESTED_NNUNET)

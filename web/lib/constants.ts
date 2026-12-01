@@ -1,6 +1,6 @@
 export const APP_NAME = "BrainHemorrhageAI";
 export const APP_TAGLINE =
-  "AI-powered Brain Hemorrhage Segmentation and Volume Analysis";
+  "Research software that segments intracranial hemorrhage on head CT and estimates its volume.";
 
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "") ||
@@ -8,3 +8,6 @@ export const API_BASE_URL =
 
 export const RESEARCH_DISCLAIMER =
   "Research Software — Not for Clinical Use. This tool performs investigational CT hemorrhage segmentation. It is not a medical device and must not be used for diagnosis, triage, or treatment decisions.";
+
+export const RESEARCH_STATUS_SHORT =
+  "Research software. Not a medical device, not a diagnosis, and not for clinical use.";

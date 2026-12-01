@@ -1,23 +1,40 @@
 "use client";
 
+import { Play } from "lucide-react";
 import { useCallback, useEffect, useRef } from "react";
-import { motion } from "framer-motion";
-import { Sparkles } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { StepHeading } from "@/components/workspace/step-heading";
+import { formatDuration, publishedModel } from "@/content/registry";
+import { mapPredictToResult, modelIdForMode } from "@/features/workspace/map-predict-result";
 import { ApiError } from "@/lib/api";
-import { postPredict, fetchOverlayBlobUrl } from "@/lib/api/predict";
+import { runModel } from "@/lib/api/jobs";
+import { fetchOverlayBlobUrl } from "@/lib/api/predict";
 import { renderAxialPreview } from "@/lib/nifti/render-axial-slice";
-import {
-  mapPredictToResult,
-  modelIdForMode,
-} from "@/features/workspace/map-predict-result";
-import {
-  TIMELINE_STEPS,
-  useWorkspaceStore,
-  type TimelineStepId,
-} from "@/stores/workspace-store";
+import { type ModelResult, useWorkspaceStore } from "@/stores/workspace-store";
+import type { JobResponse } from "@/types/predict";
+
+function toRunStages(job: JobResponse) {
+  return job.stages.map((s) => ({
+    stage: s.stage,
+    label: s.label,
+    seconds: s.seconds,
+    done: s.ended_at != null,
+  }));
+}
+
+function expectedTotal(modelIds: string[]) {
+  return modelIds.reduce(
+    (acc, id) => {
+      const model = publishedModel(id);
+      return model
+        ? { low: acc.low + model.expectedCpuSeconds.low, high: acc.high + model.expectedCpuSeconds.high }
+        : acc;
+    },
+    { low: 0, high: 0 },
+  );
+}
 
 export function AnalyzeSection() {
   const file = useWorkspaceStore((s) => s.file);
@@ -25,170 +42,148 @@ export function AnalyzeSection() {
   const comparePreset = useWorkspaceStore((s) => s.comparePreset);
   const phase = useWorkspaceStore((s) => s.phase);
   const setPhase = useWorkspaceStore((s) => s.setPhase);
-  const setTimelineStep = useWorkspaceStore((s) => s.setTimelineStep);
   const setElapsedMs = useWorkspaceStore((s) => s.setElapsedMs);
   const setResults = useWorkspaceStore((s) => s.setResults);
   const clearResults = useWorkspaceStore((s) => s.clearResults);
   const setError = useWorkspaceStore((s) => s.setError);
   const setOriginalPreviewUrl = useWorkspaceStore((s) => s.setOriginalPreviewUrl);
-  const setProgressLabel = useWorkspaceStore((s) => s.setProgressLabel);
+  const setRuns = useWorkspaceStore((s) => s.setRuns);
+  const updateRun = useWorkspaceStore((s) => s.updateRun);
+
   const tick = useRef<ReturnType<typeof setInterval> | null>(null);
   const abortRef = useRef(false);
+  const active = useRef<{ index: number; start: number } | null>(null);
 
   const clearTick = useCallback(() => {
     if (tick.current) clearInterval(tick.current);
     tick.current = null;
   }, []);
 
-  useEffect(() => () => {
-    abortRef.current = true;
-    clearTick();
-  }, [clearTick]);
+  useEffect(
+    () => () => {
+      abortRef.current = true;
+      clearTick();
+    },
+    [clearTick],
+  );
 
-  const advanceTimeline = (step: TimelineStepId) => {
-    setTimelineStep(step);
-  };
+  const modelIds = modelIdForMode(mode, comparePreset);
+  const expected = expectedTotal(modelIds);
 
-  const runLive = async () => {
+  const run = async () => {
     if (!file) return;
     abortRef.current = false;
     clearTick();
     setError(null);
+    clearResults();
     setPhase("running");
     setElapsedMs(0);
-    clearResults();
-    setProgressLabel(null);
-    advanceTimeline("upload");
+    setRuns(
+      modelIds.map((modelId) => ({
+        modelId,
+        status: "waiting",
+        stage: null,
+        stages: [],
+        elapsedSec: 0,
+        stagesReported: true,
+        error: null,
+      })),
+    );
 
     const start = Date.now();
-    tick.current = setInterval(() => setElapsedMs(Date.now() - start), 250);
+    tick.current = setInterval(() => {
+      const now = Date.now();
+      setElapsedMs(now - start);
+      if (active.current) updateRun(active.current.index, { elapsedSec: (now - active.current.start) / 1000 });
+    }, 250);
 
-    requestAnimationFrame(() => {
-      document.getElementById("progress")?.scrollIntoView({
-        behavior: "smooth",
-        block: "center",
-      });
-    });
+    requestAnimationFrame(() =>
+      document.getElementById("run-trace")?.scrollIntoView({ behavior: "smooth", block: "nearest" }),
+    );
 
+    let previewUrl: string | null = null;
     try {
-      advanceTimeline("preprocessing");
-      setProgressLabel("Reading CT and preparing original slice preview…");
-      let previewUrl: string | null = null;
-      try {
-        const preview = await renderAxialPreview(file, 0.55);
-        if (abortRef.current) return;
-        previewUrl = preview.dataUrl;
-        setOriginalPreviewUrl(preview.dataUrl);
-      } catch {
-        setOriginalPreviewUrl(null);
-        toast.message("Original CT preview unavailable", {
-          description: "Prediction will still run; overlay comes from the API.",
-        });
-      }
+      previewUrl = (await renderAxialPreview(file, 0.55)).dataUrl;
+      setOriginalPreviewUrl(previewUrl);
+    } catch {
+      setOriginalPreviewUrl(null);
+    }
 
-      const modelIds = modelIdForMode(mode, comparePreset);
-      const results = [];
-
+    const results: ModelResult[] = [];
+    try {
       for (let i = 0; i < modelIds.length; i++) {
-        const modelId = modelIds[i];
-        const label =
-          modelIds.length > 1
-            ? `Running model ${i + 1} of ${modelIds.length} (${modelId})…`
-            : `Running ${modelId}…`;
-        setProgressLabel(
-          modelId.includes("nnunet")
-            ? `${label} nnU-Net may take several minutes on CPU.`
-            : label,
-        );
-        advanceTimeline("segmentation");
+        active.current = { index: i, start: Date.now() };
+        updateRun(i, { status: "running" });
+        const model = publishedModel(modelIds[i]);
+        const outcome = await runModel(file, modelIds[i], {
+          pollMs: (model?.expectedCpuSeconds.high ?? 60) > 60 ? 2000 : 750,
+          isCancelled: () => abortRef.current,
+          onJob: (job) => updateRun(i, { stage: job.stage, stages: toRunStages(job) }),
+          onFallback: () => updateRun(i, { stagesReported: false }),
+        });
+        if (!outcome) return;
 
-        const response = await postPredict(file, modelId);
-        if (abortRef.current) return;
-
-        advanceTimeline("volume");
-        advanceTimeline("clinical");
-
-        const mapped = mapPredictToResult(response);
+        const mapped = mapPredictToResult(outcome.response);
         mapped.originalSrc = previewUrl;
         try {
-          const { overlayUrl, overlay3dUrl } = await fetchOverlayBlobUrl(
-            response.download_urls,
-          );
+          const { overlayUrl, overlay3dUrl } = await fetchOverlayBlobUrl(outcome.response.download_urls);
           if (overlayUrl) mapped.overlaySrc = overlayUrl;
           if (overlay3dUrl) mapped.overlay3dSrc = overlay3dUrl;
         } catch (overlayErr) {
-          const msg =
-            overlayErr instanceof Error
-              ? overlayErr.message
-              : "Could not load overlay image";
-          toast.message("Overlay image issue", { description: msg });
+          toast.message("Overlay image could not be loaded", {
+            description: overlayErr instanceof Error ? overlayErr.message : undefined,
+          });
         }
         results.push(mapped);
+        updateRun(i, {
+          status: "done",
+          stage: "complete",
+          elapsedSec: (Date.now() - active.current.start) / 1000,
+        });
       }
 
-      advanceTimeline("completed");
+      active.current = null;
       clearTick();
       setElapsedMs(Date.now() - start);
-      setProgressLabel(null);
       setResults(results);
-      toast.success("Analysis complete", {
-        description: "Real CT overlays loaded from the API.",
-      });
-      document.getElementById("results")?.scrollIntoView({
-        behavior: "smooth",
-        block: "start",
-      });
+      toast.success(results.length > 1 ? `${results.length} models finished` : "Segmentation finished");
+      requestAnimationFrame(() =>
+        document.getElementById("results")?.scrollIntoView({ behavior: "smooth", block: "start" }),
+      );
     } catch (err) {
+      const message =
+        err instanceof ApiError ? err.message : err instanceof Error ? err.message : "The run failed.";
+      if (active.current) updateRun(active.current.index, { status: "failed", error: message });
+      active.current = null;
       clearTick();
       setElapsedMs(Date.now() - start);
-      setTimelineStep(TIMELINE_STEPS[0].id);
-      const message =
-        err instanceof ApiError
-          ? err.message
-          : err instanceof Error
-            ? err.message
-            : "Analysis failed";
       setError(message);
-      setProgressLabel(null);
-      toast.error("Analysis failed", { description: message });
+      if (results.length) setResults(results);
+      toast.error("Run failed", { description: message });
     }
   };
 
-  const disabled = !file || phase === "running";
+  const running = phase === "running";
+  const label =
+    modelIds.length > 1
+      ? `Run ${modelIds.length} models`
+      : `Run ${publishedModel(modelIds[0])?.name ?? modelIds[0]}`;
 
   return (
-    <section id="analyze" className="scroll-mt-20 px-4 py-6 sm:px-6">
-      <div className="mx-auto flex max-w-3xl flex-col items-center justify-center gap-3">
-        <motion.div
-          whileHover={disabled ? undefined : { scale: 1.02 }}
-          whileTap={disabled ? undefined : { scale: 0.98 }}
-        >
-          <Button
-            type="button"
-            size="lg"
-            disabled={disabled}
-            onClick={runLive}
-            className="h-14 min-w-[220px] rounded-2xl px-10 text-base font-semibold shadow-[0_0_40px_-10px_var(--primary)]"
-            aria-busy={phase === "running"}
-          >
-            <Sparkles className="size-5" />
-            {phase === "running" ? "Analyzing…" : "Analyze scan"}
-          </Button>
-        </motion.div>
-        {!file && (
-          <p className="text-center text-xs text-muted-foreground">
-            Select a CT file to enable Analyze.
-          </p>
-        )}
-        {mode === "nnunet" || mode === "ssl" || mode === "semi" || mode === "compare" ? (
-          <p className="max-w-md text-center text-xs text-muted-foreground">
-            {mode === "compare"
-              ? "Compare runs your selected models one after another. nnU-Net, nnU-Net Ensemble, and SSL can take several minutes each on CPU."
-              : "nnU-Net models run on the real API and can take several minutes on CPU."}{" "}
-            Keep this tab open.
-          </p>
-        ) : null}
+    <div>
+      <StepHeading step={3} title="Run" done={phase === "complete"} />
+      <div className="rounded-lg border border-border bg-surface px-4 py-4">
+        <Button type="button" size="lg" className="w-full" disabled={!file || running} onClick={run} aria-busy={running}>
+          <Play className="fill-current" />
+          {running ? "Running…" : label}
+        </Button>
+        <p className="mt-2.5 text-xs leading-relaxed text-muted-foreground">
+          {!file
+            ? "Choose a CT volume first."
+            : `Expected ${formatDuration(expected.low)} to ${formatDuration(expected.high)} on this project's CPU timings. `}
+          {file && expected.high > 120 ? "Keep this tab open; the page polls the server for each stage." : null}
+        </p>
       </div>
-    </section>
+    </div>
   );
 }

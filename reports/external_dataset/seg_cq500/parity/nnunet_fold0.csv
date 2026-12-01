@@ -1,0 +1,2 @@
+model_id,case_id,reference,fresh_binary_dice,max_abs_diff_vs_internal,diffs,pass,git_sha
+nnunet_fold0,EDH_2,harvested_nnunet_scores.csv (research.score.score_case),0.8814887071358896,38.8921088262888,"{""macro_dice"": 0.0, ""pred_total_ml"": 38.89210883, ""dice_EDH"": 0.0, ""dice_SDH"": 0.0, ""dice_SAH"": 0.0, ""dice_IPH"": 0.0, ""dice_IVH"": 0.0}",False,c17438131ed17af917535e4792b6ed9ea4376b90-dirty

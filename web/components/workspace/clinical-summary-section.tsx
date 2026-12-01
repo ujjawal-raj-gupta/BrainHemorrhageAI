@@ -15,12 +15,12 @@ function subtypeBlurb(result: ModelResult) {
   }
   const others = result.subtypeVolumes.filter((s) => !s.isPrimary);
   if (others.length === 0) {
-    return `Primary prediction is ${primary.fullName} (${primary.code}) at ${primary.volumeMl.toFixed(2)} mL. Overlay color for ${primary.code} is ${COLOR_HINT[primary.code] ?? "shown in the legend"}.`;
+    return `The only predicted subtype is ${primary.fullName} (${primary.code}) at ${primary.volumeMl.toFixed(2)} mL, drawn in ${(COLOR_HINT[primary.code] ?? "its legend colour").toLowerCase()} on the overlay.`;
   }
   const list = others
     .map((s) => `${s.code} ${s.volumeMl.toFixed(2)} mL`)
     .join(", ");
-  return `Primary prediction (largest volume) is ${primary.fullName} (${primary.code}) at ${primary.volumeMl.toFixed(2)} mL. The model also predicted: ${list}. Match colors in the overlay legend — Red EDH, Yellow SDH, Cyan SAH, Green IPH, Magenta IVH.`;
+  return `The largest predicted subtype is ${primary.fullName} (${primary.code}) at ${primary.volumeMl.toFixed(2)} mL. The model also predicted ${list}. Overlay colours: red EDH, yellow SDH, cyan SAH, green IPH, magenta IVH.`;
 }
 
 function volumeBlurb(result: ModelResult) {
@@ -42,7 +42,7 @@ function confidenceBlurb(confidence: number | null) {
 }
 
 function speedBlurb(result: ModelResult) {
-  return `${result.displayName} spent ${result.inferenceSeconds.toFixed(1)} s on network inference and ${result.processingSeconds.toFixed(1)} s end-to-end in this demo run.`;
+  return `${result.displayName} took ${result.processingSeconds.toFixed(1)} s on the server for this scan.`;
 }
 
 function compareBlurb(results: ModelResult[]) {
@@ -62,7 +62,7 @@ function compareBlurb(results: ModelResult[]) {
   const subtypes = results
     .map((r) => `${r.displayName}: ${r.subtype}`)
     .join("; ");
-  return `The selected models disagreed on primary subtype (${subtypes}). Compare per-type volumes and overlays — disagreement is for review, not a clinical decision.`;
+  return `The selected models disagreed on the largest subtype (${subtypes}). Compare their volumes and overlays; disagreement is a prompt for review, not a clinical decision.`;
 }
 
 export function ClinicalSummarySection() {
@@ -75,109 +75,44 @@ export function ClinicalSummarySection() {
   const compare = compareBlurb(results);
 
   return (
-    <section id="clinical" className="scroll-mt-20 px-4 py-10 sm:px-6">
-      <div className="mx-auto max-w-3xl">
-        <h2 className="mb-2 text-center text-2xl font-semibold tracking-tight">
-          Clinical Summary
-        </h2>
-        <p className="mb-8 text-center text-sm text-muted-foreground">
-          All predicted subtypes with volumes — primary is the largest.
-        </p>
-
-        <motion.article
-          initial={{ opacity: 0, y: 10 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          className="glass-strong space-y-8 rounded-3xl p-6 sm:p-8"
-        >
+    <section id="clinical" className="scroll-mt-28 border-t border-border">
+      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
           <div>
-            <p className="text-xs font-medium uppercase tracking-wider text-primary">
-              Overview
-            </p>
-            <p className="mt-2 text-base leading-relaxed text-foreground/95 sm:text-lg">
-              {fileName
-                ? `For “${fileName}”, the AI listed every predicted hemorrhage subtype with volume.`
-                : "The AI listed every predicted hemorrhage subtype with volume."}{" "}
-              Research outputs only.
+            <h2 className="text-2xl">Reading the output</h2>
+            <p className="mt-2 text-sm text-muted-foreground">
+              {fileName ? `Plain-language notes for ${fileName}.` : "Plain-language notes for this scan."}
             </p>
           </div>
 
-          {results.map((r) => (
-            <div
-              key={r.modelId}
-              className="space-y-4 border-t border-border/50 pt-6 first:border-t-0 first:pt-0"
-            >
-              {results.length > 1 && (
-                <p className="text-xs font-medium uppercase tracking-wider text-primary">
-                  {r.displayName}
-                </p>
-              )}
-              <p className="text-base leading-relaxed">{subtypeBlurb(r)}</p>
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="prose-measure space-y-8"
+          >
+            {results.map((r) => (
+              <div key={r.modelId} className="space-y-3 border-t border-border pt-6 first:border-t-0 first:pt-0">
+                {results.length > 1 ? <h3 className="font-sans text-base font-semibold">{r.displayName}</h3> : null}
+                <p className="leading-relaxed">{subtypeBlurb(r)}</p>
+                <p className="leading-relaxed">{volumeBlurb(r)}</p>
+                <p className="leading-relaxed">{confidenceBlurb(r.confidence)}</p>
+                <p className="text-sm text-muted-foreground">{speedBlurb(r)}</p>
+              </div>
+            ))}
 
-              {r.subtypeVolumes.length > 0 ? (
-                <div className="overflow-hidden rounded-2xl border border-border/50">
-                  <table className="w-full text-left text-sm">
-                    <thead className="bg-surface-muted/50 text-xs uppercase tracking-wider text-muted-foreground">
-                      <tr>
-                        <th className="px-3 py-2 font-medium">Subtype</th>
-                        <th className="px-3 py-2 font-medium">Volume</th>
-                        <th className="px-3 py-2 font-medium">Share</th>
-                        <th className="px-3 py-2 font-medium">Overlay</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {r.subtypeVolumes.map((row) => (
-                        <tr
-                          key={row.code}
-                          className={
-                            row.isPrimary
-                              ? "bg-primary/10 font-medium"
-                              : "border-t border-border/40"
-                          }
-                        >
-                          <td className="px-3 py-2">
-                            {row.code}
-                            {row.isPrimary ? " · primary" : ""}
-                            <div className="text-xs font-normal text-muted-foreground">
-                              {row.fullName}
-                            </div>
-                          </td>
-                          <td className="px-3 py-2 font-mono">
-                            {row.volumeMl.toFixed(2)} mL
-                          </td>
-                          <td className="px-3 py-2 font-mono">
-                            {row.percent.toFixed(1)}%
-                          </td>
-                          <td className="px-3 py-2 text-muted-foreground">
-                            {COLOR_HINT[row.code] ?? "—"}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              ) : null}
+            {compare ? (
+              <div className="border-t border-border pt-6">
+                <h3 className="font-sans text-base font-semibold">Across the selected models</h3>
+                <p className="mt-2 leading-relaxed">{compare}</p>
+              </div>
+            ) : null}
 
-              <p className="text-base leading-relaxed">{volumeBlurb(r)}</p>
-              <p className="text-base leading-relaxed">{confidenceBlurb(r.confidence)}</p>
-              <p className="text-sm text-muted-foreground">{speedBlurb(r)}</p>
-            </div>
-          ))}
-
-          {compare && (
-            <div className="border-t border-border/50 pt-6">
-              <p className="text-xs font-medium uppercase tracking-wider text-primary">
-                Putting the selected models together
-              </p>
-              <p className="mt-2 text-base leading-relaxed">{compare}</p>
-            </div>
-          )}
-
-          <p className="rounded-2xl border border-disclaimer-border/40 bg-disclaimer/60 px-4 py-3 text-sm text-disclaimer-foreground">
-            Research software only. Not for diagnosis, triage, or treatment
-            decisions.
-          </p>
-        </motion.article>
+            <p className="rounded-md border border-disclaimer-border/60 bg-disclaimer px-4 py-3 text-sm text-disclaimer-foreground">
+              Research software only. Not for diagnosis, triage, or treatment decisions.
+            </p>
+          </motion.div>
+        </div>
       </div>
     </section>
   );

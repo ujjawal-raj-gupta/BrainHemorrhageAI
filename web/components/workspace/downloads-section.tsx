@@ -64,36 +64,29 @@ export function DownloadsSection() {
   };
 
   return (
-    <section id="downloads" className="scroll-mt-20 px-4 py-10 sm:px-6">
-      <div className="mx-auto max-w-3xl">
-        <h2 className="mb-2 text-center text-2xl font-semibold tracking-tight">
-          Download Report
-        </h2>
-        <p className="mb-8 text-center text-sm text-muted-foreground">
-          One HTML file with original CT, prediction figures, and metrics.
-        </p>
-
+    <section id="downloads" className="scroll-mt-28 border-t border-border">
+      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          className="glass-strong rounded-3xl p-6 sm:p-8"
+          className="flex flex-col gap-5 rounded-xl border border-border bg-surface p-5 sm:flex-row sm:items-center sm:p-6"
         >
-          <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
-            <div className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-primary/15 text-primary">
-              <FileText className="size-6" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <h3 className="text-lg font-semibold">Full analysis report</h3>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                Embeds the original CT preview and live prediction overlays from
-                this run, plus volumes, confidence, timings, and the research
-                disclaimer.
-              </p>
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-md bg-primary-subtle text-primary">
+            <FileText className="size-5" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <h2 className="font-sans text-base font-semibold tracking-normal">Download the report</h2>
+            <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+              One HTML file with the CT preview, each model&apos;s overlay, volumes, timings, and the research
+              disclaimer.
+            </p>
+          </div>
+          <div className="shrink-0">
               <Button
                 type="button"
                 size="lg"
-                className="mt-6 h-12 w-full rounded-2xl sm:w-auto sm:min-w-[240px]"
+                className="w-full sm:w-auto"
                 disabled={busy}
                 onClick={handleDownload}
               >
@@ -104,7 +97,6 @@ export function DownloadsSection() {
                 )}
                 {busy ? "Preparing…" : "Download full report"}
               </Button>
-            </div>
           </div>
         </motion.div>
       </div>

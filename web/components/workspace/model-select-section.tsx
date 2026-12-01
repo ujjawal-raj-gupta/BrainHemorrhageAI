@@ -1,151 +1,132 @@
 "use client";
 
-import { motion } from "framer-motion";
-import { Check, Combine, FlaskConical, Gauge, Layers2, Sparkles } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
 
-import {
-  COMPARE_PRESETS,
-  type ComparePresetId,
-} from "@/features/workspace/compare-presets";
+import { StepHeading } from "@/components/workspace/step-heading";
+import { COHORT_LABEL, expectedRangeLabel, PUBLISHED_MODELS } from "@/content/registry";
+import { API_MODEL_IDS, COMPARE_PRESETS, type ComparePresetId } from "@/features/workspace/compare-presets";
 import { type ModelMode, useWorkspaceStore } from "@/stores/workspace-store";
 import { cn } from "@/lib/utils";
 
-const CHOICES: {
-  id: ModelMode;
-  title: string;
-  badge: string;
-  points: string[];
-  icon: typeof Gauge;
-}[] = [
-  {
-    id: "monai",
-    title: "MONAI",
-    badge: "Interactive",
-    points: ["Fast", "Interactive demos", "~20 s on CPU"],
-    icon: Gauge,
-  },
-  {
-    id: "nnunet",
-    title: "nnU-Net",
-    badge: "Research",
-    points: ["V1 comparator", "Research quality", "Minutes on CPU"],
-    icon: FlaskConical,
-  },
-  {
-    id: "ssl",
-    title: "nnU-Net Ensemble",
-    badge: "2-fold",
-    points: ["Two nnU-Net folds averaged", "Locked-test Dice 0.489", "Minutes on CPU"],
-    icon: Sparkles,
-  },
-  {
-    id: "semi",
-    title: "SSL",
-    badge: "Semi-supervised learning",
-    points: ["Labeled + teacher masks", "Locked-test Dice 0.402", "Train EMA 0.471"],
-    icon: Combine,
-  },
-  {
-    id: "compare",
-    title: "Compare",
-    badge: "Side-by-side",
-    points: ["Pick 2 or all 4", "Run sequentially", "Shared report"],
-    icon: Layers2,
-  },
-];
+const MODE_FOR_ID: Record<string, ModelMode> = {
+  [API_MODEL_IDS.monai]: "monai",
+  [API_MODEL_IDS.nnunet]: "nnunet",
+  [API_MODEL_IDS.ssl]: "ssl",
+  [API_MODEL_IDS.semi]: "semi",
+};
+
+function Radio({ checked }: { checked: boolean }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border transition-colors",
+        checked ? "border-primary" : "border-border-strong",
+      )}
+    >
+      <motion.span
+        initial={false}
+        animate={{ scale: checked ? 1 : 0 }}
+        transition={{ type: "spring", stiffness: 500, damping: 30 }}
+        className="size-2 rounded-full bg-primary"
+      />
+    </span>
+  );
+}
 
 export function ModelSelectSection() {
   const mode = useWorkspaceStore((s) => s.mode);
   const setMode = useWorkspaceStore((s) => s.setMode);
   const comparePreset = useWorkspaceStore((s) => s.comparePreset);
   const setComparePreset = useWorkspaceStore((s) => s.setComparePreset);
-  const phase = useWorkspaceStore((s) => s.phase);
-  const locked = phase === "running";
+  const locked = useWorkspaceStore((s) => s.phase === "running");
 
   return (
-    <section id="models" className="scroll-mt-20 px-4 py-10 sm:px-6">
-      <div className="mx-auto max-w-5xl">
-        <h2 className="mb-2 text-center text-2xl font-semibold tracking-tight">
-          Choose a model
-        </h2>
-        <p className="mx-auto mb-8 max-w-2xl text-center text-sm text-muted-foreground">
-          MONAI is the fast demo. nnU-Net is the V1 3D model.{" "}
-          <span className="text-foreground">nnU-Net Ensemble</span> averages two
-          folds (Dice 0.489). <span className="text-foreground">SSL</span> means
-          semi-supervised learning — labeled CTs plus teacher masks. Locked-test
-          Dice is 0.402. The training EMA 0.471 is not the test score.
-        </p>
-
-        <div
-          className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5"
-          role="radiogroup"
-          aria-label="Model selection"
-        >
-          {CHOICES.map((choice, i) => {
-            const selected = mode === choice.id;
-            const Icon = choice.icon;
-            return (
-              <motion.button
-                key={choice.id}
-                type="button"
-                role="radio"
-                aria-checked={selected}
-                disabled={locked}
-                initial={{ opacity: 0, y: 12 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.05 }}
-                whileHover={locked ? undefined : { y: -2 }}
-                onClick={() => setMode(choice.id)}
-                className={cn(
-                  "glass relative rounded-3xl p-6 text-left transition-shadow",
-                  selected
-                    ? "ring-2 ring-primary shadow-[0_0_48px_-16px_var(--primary)]"
-                    : "hover:border-primary/40",
-                  locked && "opacity-70",
-                )}
-              >
-                {selected && (
-                  <span className="absolute right-4 top-4 flex size-6 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                    <Check className="size-3.5" aria-hidden />
-                  </span>
-                )}
-                <div className="mb-4 flex size-11 items-center justify-center rounded-2xl bg-primary/15 text-primary">
-                  <Icon className="size-5" />
-                </div>
-                <p className="text-lg font-semibold leading-tight">{choice.title}</p>
-                <p className="mt-1 text-xs font-medium uppercase tracking-wider text-primary">
-                  {choice.badge}
-                </p>
-                <ul className="mt-4 space-y-1.5 text-sm text-muted-foreground">
-                  {choice.points.map((p) => (
-                    <li key={p}>{p}</li>
-                  ))}
-                </ul>
-            </motion.button>
+    <div id="models" className="scroll-mt-28">
+      <StepHeading step={2} title="Choose a model" done />
+      <div role="radiogroup" aria-label="Model" className="overflow-hidden rounded-lg border border-border bg-surface">
+        {PUBLISHED_MODELS.map((model) => {
+          const value = MODE_FOR_ID[model.id];
+          const checked = mode === value;
+          return (
+            <button
+              key={model.id}
+              type="button"
+              role="radio"
+              aria-checked={checked}
+              disabled={locked}
+              onClick={() => setMode(value)}
+              className={cn(
+                "relative flex w-full gap-3 border-b border-border px-4 py-3 text-left transition-colors last:border-b-0 disabled:cursor-not-allowed disabled:opacity-60",
+                checked ? "bg-primary-subtle/60" : "hover:bg-surface-muted/60",
+              )}
+            >
+              {checked ? (
+                <motion.span layoutId="model-rail" className="absolute inset-y-0 left-0 w-[3px] bg-primary" />
+              ) : null}
+              <Radio checked={checked} />
+              <span className="min-w-0 flex-1">
+                <span className="flex flex-wrap items-baseline justify-between gap-x-3">
+                  <span className="text-sm font-semibold">{model.name}</span>
+                  <span className="text-xs text-muted-foreground tabular">{expectedRangeLabel(model)}</span>
+                </span>
+                <span className="mt-0.5 block text-xs text-muted-foreground">{model.summary}</span>
+                <span className="mt-1.5 block text-xs tabular">
+                  Dice <span className="font-semibold">{model.macroDice.display}</span>
+                  <span className="text-muted-foreground"> · {COHORT_LABEL[model.macroDice.cohort]}</span>
+                  {model.trainingEmaDice ? (
+                    <span className="block text-muted-foreground">
+                      {model.trainingEmaDice.display} is the training EMA, not a test score
+                    </span>
+                  ) : null}
+                </span>
+              </span>
+            </button>
           );
         })}
-        </div>
 
+        <button
+          type="button"
+          role="radio"
+          aria-checked={mode === "compare"}
+          disabled={locked}
+          onClick={() => setMode("compare")}
+          className={cn(
+            "relative flex w-full gap-3 px-4 py-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60",
+            mode === "compare" ? "bg-primary-subtle/60" : "hover:bg-surface-muted/60",
+          )}
+        >
+          {mode === "compare" ? (
+            <motion.span layoutId="model-rail" className="absolute inset-y-0 left-0 w-[3px] bg-primary" />
+          ) : null}
+          <Radio checked={mode === "compare"} />
+          <span>
+            <span className="block text-sm font-semibold">Compare several models</span>
+            <span className="mt-0.5 block text-xs text-muted-foreground">
+              Runs them one after another on the same scan. Expect the sum of their run times.
+            </span>
+          </span>
+        </button>
+      </div>
+
+      <AnimatePresence initial={false}>
         {mode === "compare" ? (
-          <div className="mx-auto mt-8 max-w-xl">
-            <label
-              htmlFor="compare-preset"
-              className="mb-2 block text-center text-sm font-medium"
-            >
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.2 }}
+            className="overflow-hidden"
+          >
+            <label htmlFor="compare-preset" className="mt-3 block text-xs font-medium">
               Models to compare
             </label>
-            <p className="mb-3 text-center text-xs text-muted-foreground">
-              Choose all four, or a pair. Analyze and the report use this set.
-            </p>
             <select
               id="compare-preset"
               value={comparePreset}
               disabled={locked}
-              onChange={(e) =>
-                setComparePreset(e.target.value as ComparePresetId)
-              }
-              className="h-12 w-full rounded-2xl border border-border bg-surface px-4 text-sm outline-none ring-offset-background focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-70"
+              onChange={(e) => setComparePreset(e.target.value as ComparePresetId)}
+              className="mt-1 h-10 w-full rounded-md border border-border bg-surface px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
             >
               {COMPARE_PRESETS.map((preset) => (
                 <option key={preset.id} value={preset.id}>
@@ -153,9 +134,9 @@ export function ModelSelectSection() {
                 </option>
               ))}
             </select>
-          </div>
+          </motion.div>
         ) : null}
-      </div>
-    </section>
+      </AnimatePresence>
+    </div>
   );
 }
