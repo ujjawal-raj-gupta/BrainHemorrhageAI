@@ -1,0 +1,95 @@
+# Model Registry — four deployable demo models
+# Categories: interactive | research
+
+models:
+  - model_id: monai_best30h
+    display_name: "MONAI 2.5D U-Net (best30h)"
+    experiment_id: experiment_best30h
+    category: interactive
+    framework: monai
+    version: "1.0"
+    default: true
+    description: "Fast interactive baseline. MONAI 2D U-Net with 2.5D input."
+    paper: "Wu et al., BHSD, arXiv:2308.11298"
+    training_dataset: BHSD_label_192
+    macro_dice: 0.257375
+    volume_error_mean_ml: 19.533
+    speed: "CPU API demos ~19–22 s/case"
+    limitations: "EDH Dice ~0.011 on locked test; uncalibrated confidence; 2.5D context only."
+    recommended_use: "Interactive demo."
+    model_card: README.md
+    supports_overlay: true
+    supports_volume: true
+    supports_confidence: true
+    supports_multiclass: true
+    supports_severity: true
+    supports_uncertainty: false
+
+  - model_id: nnunet_fold0
+    display_name: "nnU-Net 3D fullres (fold 0)"
+    experiment_id: nnunet_dataset501_fold0
+    category: research
+    framework: nnunet
+    version: "1.0"
+    default: false
+    description: "Locked V1 research comparator. nnU-Net 3d_fullres fold 0."
+    paper: "Isensee et al., nnU-Net, Nature Methods 2021; BHSD Wu et al. arXiv:2308.11298"
+    training_dataset: BHSD_label_192
+    macro_dice: 0.454723
+    volume_error_mean_ml: 14.3178
+    speed: "CPU locked-test mean ~327.64 s/case"
+    limitations: "EDH Dice ~0.207; slow on CPU; uncalibrated confidence."
+    recommended_use: "V1 research comparator (API model_id=nnunet_fold0)."
+    model_card: README.md
+    supports_overlay: true
+    supports_volume: true
+    supports_confidence: true
+    supports_multiclass: true
+    supports_severity: true
+    supports_uncertainty: false
+
+  - model_id: nnunet_ssl_2fold
+    display_name: "nnU-Net Ensemble (2-fold)"
+    experiment_id: nnunet_ssl_2fold
+    category: research
+    framework: nnunet
+    version: "ssl_sep"
+    default: false
+    description: "2-fold softmax ensemble. Strongest locked-test overlap (macro Dice 0.488552)."
+    paper: "Isensee et al., nnU-Net, Nature Methods 2021; BHSD Wu et al. arXiv:2308.11298"
+    training_dataset: BHSD_label_192
+    macro_dice: 0.488552
+    volume_error_mean_ml: 18.5048
+    speed: "About 2× V1 nnU-Net; minutes on CPU"
+    limitations: "Worse mean volume error than V1 nnU-Net (18.5 vs 14.3 mL); 2 of 5 folds only."
+    recommended_use: "Best overlap model on the locked test (API model_id=nnunet_ssl_2fold)."
+    model_card: README.md
+    supports_overlay: true
+    supports_volume: true
+    supports_confidence: true
+    supports_multiclass: true
+    supports_severity: true
+    supports_uncertainty: false
+
+  - model_id: nnunet_dataset502_semi
+    display_name: "SSL (semi-supervised learning)"
+    experiment_id: nnunet_dataset502_semi
+    category: research
+    framework: nnunet
+    version: "dataset502"
+    default: false
+    description: "Semi-supervised nnU-Net trained on 163 expert labels plus 800 teacher pseudo-labels. Locked-test Dice is 0.402. The card macro_dice 0.471114 is the training EMA, not the test score. IoU and volume error were not scored."
+    paper: "Isensee et al., nnU-Net, Nature Methods 2021; BHSD Wu et al. arXiv:2308.11298"
+    training_dataset: BHSD_label_163_plus_800_teacher
+    macro_dice: 0.471114
+    volume_error_mean_ml: null
+    speed: "Similar to V1 nnU-Net; minutes on CPU"
+    limitations: "macro_dice 0.471114 is the training EMA. Locked-test macro Dice is 0.401539. IoU and volume error were not scored."
+    recommended_use: "Semi-supervised nnU-Net (API model_id=nnunet_dataset502_semi)."
+    model_card: README.md
+    supports_overlay: true
+    supports_volume: true
+    supports_confidence: true
+    supports_multiclass: true
+    supports_severity: true
+    supports_uncertainty: false

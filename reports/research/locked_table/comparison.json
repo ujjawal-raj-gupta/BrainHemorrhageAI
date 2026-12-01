@@ -1,0 +1,76 @@
+{
+  "n_locked": 29,
+  "rows": [
+    {
+      "experiment_id": "experiment_best30h",
+      "locked_macro_dice": 0.257375,
+      "displayed_or_ui_dice": 0.257375,
+      "locked_micro_dice": 0.385548,
+      "mean_iou": null,
+      "volume_mae_ml": 19.533,
+      "edh_dice": null,
+      "macro_dice_bootstrap": null,
+      "volume_mae_bootstrap": null,
+      "honest_ssl_note": null,
+      "has_rescored_artifacts": false
+    },
+    {
+      "experiment_id": "nnunet_dataset501_fold0",
+      "locked_macro_dice": 0.454723,
+      "displayed_or_ui_dice": 0.454723,
+      "locked_micro_dice": 0.551281,
+      "mean_iou": null,
+      "volume_mae_ml": 14.3178,
+      "edh_dice": null,
+      "macro_dice_bootstrap": null,
+      "volume_mae_bootstrap": null,
+      "honest_ssl_note": null,
+      "has_rescored_artifacts": false
+    },
+    {
+      "experiment_id": "nnunet_ssl_2fold",
+      "locked_macro_dice": 0.488552,
+      "displayed_or_ui_dice": 0.488552,
+      "locked_micro_dice": 0.544718,
+      "mean_iou": 0.342806,
+      "volume_mae_ml": 18.5048,
+      "edh_dice": null,
+      "macro_dice_bootstrap": null,
+      "volume_mae_bootstrap": null,
+      "honest_ssl_note": null,
+      "has_rescored_artifacts": false
+    },
+    {
+      "experiment_id": "nnunet_dataset502_semi",
+      "locked_macro_dice": 0.401539,
+      "displayed_or_ui_dice": 0.471114,
+      "locked_micro_dice": null,
+      "mean_iou": null,
+      "volume_mae_ml": null,
+      "edh_dice": 0.108,
+      "macro_dice_bootstrap": null,
+      "volume_mae_bootstrap": null,
+      "honest_ssl_note": "UI 0.471 is train EMA; locked test is 0.402",
+      "has_rescored_artifacts": false
+    }
+  ],
+  "dice_vs_volume": {
+    "overlap_winner": "nnunet_ssl_2fold",
+    "overlap_macro_dice": 0.488552,
+    "volume_winner": "nnunet_dataset501_fold0",
+    "volume_mae_ml": 14.3178,
+    "claim": "Do not pick a single 'best model'. Ensemble wins Dice; fold-0 nnU-Net wins milliliters. That is the evaluation chapter."
+  },
+  "primary_metrics": [
+    "edh_dice",
+    "edh_detection_recall",
+    "edh_detection_precision"
+  ],
+  "secondary_metrics": [
+    "macro_dice_classes_1_5",
+    "micro_dice",
+    "mean_iou_classes_1_5",
+    "total_volume_mae_ml",
+    "edh_volume_mae_ml"
+  ]
+}

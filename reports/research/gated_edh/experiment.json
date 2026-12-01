@@ -1,0 +1,47 @@
+{
+  "status": "gated_not_started",
+  "experiment": {
+    "experiment_id": "edh_targeted_v1",
+    "status": "gated_not_started",
+    "configuration": "3d_fullres",
+    "base_trainer": "nnU-Net Dataset501 fold-0 recipe",
+    "negative_controls_required": true,
+    "decision_rule": "Run Stage edh-taxonomy first. Pick the arm that matches the dominant tag: skull_adjacent / extra-axial miss \u2192 skull_distance_channel or extra_axial_crop. swap_sdh dominant \u2192 edh_weighted_loss (do not invent a cascade yet). If tags are mixed with no majority, STOP. Write the failure paper. Do not train.\n",
+    "arms": [
+      {
+        "id": "skull_distance_channel",
+        "when": "GT EDH is skull-adjacent and misses sit on the inner table",
+        "change": "Add a signed distance-to-bone channel; keep HU window -40..120",
+        "negative_control": "Same trainer, extra noise channel instead of distance"
+      },
+      {
+        "id": "extra_axial_crop",
+        "when": "EDH is missed at the convexity, not confused in parenchyma",
+        "change": "Restrict loss / sampling to a skull-adjacent band (mm from bone)",
+        "negative_control": "Random spatial crop of the same volume fraction"
+      },
+      {
+        "id": "edh_weighted_loss",
+        "when": "EDH voxels exist but are labelled SDH",
+        "change": "Up-weight EDH in the loss; no architecture change",
+        "negative_control": "Up-weight a non-EDH rare class (IVH) by the same factor"
+      }
+    ],
+    "success_criteria": {
+      "primary_must_improve": [
+        "edh_dice",
+        "edh_detection_recall"
+      ],
+      "secondary_must_not_collapse": "macro_dice_classes_1_5",
+      "locked_test": "one run after CV selection",
+      "publish_negative": true
+    },
+    "forbidden": [
+      "Tuning on the locked 29",
+      "Trying all three arms and reporting the best locked number",
+      "Changing the HU window",
+      "Adding INSTANCE labels into BHSD 5-class training"
+    ]
+  },
+  "instruction": "Do not train until ssl-qc and edh-taxonomy have run on real predictions. Pick one arm. One locked-test run. Publish negative if EDH does not move."
+}

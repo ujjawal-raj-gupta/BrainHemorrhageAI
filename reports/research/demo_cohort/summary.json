@@ -1,0 +1,64 @@
+{
+  "status": "ok",
+  "cohort": "demo_17_not_locked_29",
+  "n_scored": 17,
+  "macro_dice": {
+    "n": 17,
+    "mean": 0.23870627687175042,
+    "ci_low": 0.17788207844474474,
+    "ci_high": 0.30301326560593916,
+    "n_boot": 1000
+  },
+  "volume_mae_ml": {
+    "n": 17,
+    "mean": 32.52571896668141,
+    "ci_low": 16.242407989402118,
+    "ci_high": 53.79969807787052,
+    "n_boot": 1000
+  },
+  "edh_dice": {
+    "n": 5,
+    "mean": 0.20965793694149007,
+    "ci_low": 0.038843519573102094,
+    "ci_high": 0.4009361427829643,
+    "n_boot": 1000
+  },
+  "edh_detection": {
+    "tp": 4,
+    "fp": 5,
+    "fn": 1,
+    "tn": 7,
+    "precision": 0.4444444444444444,
+    "recall": 0.8,
+    "n_gt_positive": 5,
+    "n_pred_positive": 9
+  },
+  "per_class_dice": {
+    "EDH": 0.061664099100438255,
+    "SDH": 0.34822750022502574,
+    "SAH": 0.3744520076997518,
+    "IPH": 0.20328413762859185,
+    "IVH": 0.20590363970494435
+  },
+  "edh_gate": {
+    "arm": "stop_write_failure_paper",
+    "reason": "mixed tags, no majority",
+    "dominant": "false_positive",
+    "counts": {
+      "swap_other": 1,
+      "false_positive": 5,
+      "shrink": 2,
+      "swap_sdh": 2
+    }
+  },
+  "ssl_proxy_worst_class": {
+    "subtype": "EDH",
+    "dice": 0.16810130197430345
+  },
+  "harvested_nnunet_cases": [
+    "EDH_2",
+    "EDH_2"
+  ],
+  "gated_experiment_status": "gated_not_started",
+  "report": "C:\\Users\\UJJAWAL\\Downloads\\elsem3\\reports\\research\\demo_cohort\\REPORT.md"
+}

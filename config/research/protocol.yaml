@@ -1,0 +1,135 @@
+# Frozen research protocol — BrainHemorrhageAI
+# Not for clinical use. Not a medical device. Not a diagnosis.
+#
+# Council decision: the website is not the contribution. Do not chase
+# locked-test macro Dice above 0.489. EDH failure + honest SSL are the paper.
+
+study:
+  title: "EDH failure and class-asymmetric SSL noise on BHSD"
+  status: protocol_v1
+  not_for_clinical_use: true
+  dataset: BHSD
+  citation: "Wu et al., arXiv:2308.11298"
+
+locked_test:
+  n: 29
+  split: test
+  splits_csv: data/metadata/splits.csv
+  rule: >
+    Never train on these 29 scans. Never mix them into SSL teacher data.
+    Score them once per pre-specified experiment. Do not unfreeze after looking.
+
+headline_baselines:
+  # Locked-test, classes 1-5, n=29. Do not replace with train EMA.
+  monai_best30h:
+    macro_dice: 0.257375
+    volume_error_mean_ml: 19.533
+    edh_dice: 0.011
+  nnunet_fold0:
+    macro_dice: 0.454723
+    volume_error_mean_ml: 14.3178
+    edh_dice: 0.207
+  nnunet_ssl_2fold:
+    macro_dice: 0.488552
+    volume_error_mean_ml: 18.5048
+  nnunet_dataset502_semi:
+    locked_macro_dice: 0.401539
+    train_ema_displayed: 0.471114
+    volume_error_mean_ml: null
+    per_class_dice:
+      EDH: 0.108
+      SDH: 0.712
+      SAH: 0.520
+      IPH: 0.395
+      IVH: 0.273
+
+claims:
+  primary: >
+    EDH is the scientific object. Report EDH Dice, EDH detection, and an
+    error taxonomy. Macro Dice is secondary.
+  ssl: >
+    800 teacher masks hurt locked overlap (0.402 vs expert-only 0.455 /
+    ensemble 0.489). The claim is class-asymmetric pseudo-label noise,
+    not "SSL is good."
+  evaluation: >
+    Ensemble wins overlap (0.489); single nnU-Net wins milliliters (14.3 mL).
+    That disagreement is a thesis chapter, not a bug to hide.
+
+metrics:
+  # Pooled macro Dice (registry) sums TP/FP/FN across patients, then applies Dice.
+  # Mean per-case Dice averages each patient's Dice. Bootstrap intervals estimate
+  # the mean-per-case statistic and must name cohort, unit, estimand, and seed.
+  primary:
+    - edh_dice
+    - edh_detection_recall
+    - edh_detection_precision
+  secondary:
+    - macro_dice_classes_1_5
+    - micro_dice
+    - mean_iou_classes_1_5
+    - total_volume_mae_ml
+    - edh_volume_mae_ml
+  detection_min_ml: 0.1
+  bootstrap_replicates: 1000
+  bootstrap_seed: 42
+  confidence_level: 0.95
+  oracle_dilation_radii_voxels: [1, 2, 3]
+  bone_hu_min: 400
+  skull_adjacent_mm: 2.0
+
+paths:
+  labeled_images: data/raw/label_192/images
+  labeled_masks: data/raw/label_192/ground truths
+  teacher_mask_candidates:
+    - data/nnunet/nnUNet_raw/Dataset502_BHSD_semi/labelsTr
+    - data/raw/unlabeled/teacher_masks
+    - data/ssl/teacher_masks
+  unlabeled_images_candidates:
+    - data/nnunet/nnUNet_raw/Dataset502_BHSD_semi/imagesTr
+    - data/raw/unlabeled/images
+  reports_root: reports/research
+  evaluation_reports: reports/evaluation
+  demo_images: data/demo
+  demo_labels: data/demo/ground_truth
+
+stages:
+  - id: freeze
+    name: Freeze the locked 29
+    gpu: false
+  - id: ssl-qc
+    name: Teacher vs expert audit on labeled cases
+    gpu: false
+  - id: edh-taxonomy
+    name: EDH error taxonomy + dilated-GT oracle
+    gpu: false
+  - id: gated-edh
+    name: One pre-specified EDH fix on Kaggle (train/val only)
+    gpu: true
+    locked_test_runs_allowed: 1
+  - id: locked-table
+    name: Multi-metric locked comparison with bootstrap CIs
+    gpu: false
+  - id: write
+    name: Paper / thesis around EDH + SSL honesty
+    gpu: false
+
+out_of_scope:
+  - New website features as the research add
+  - INSTANCE / PhysioNet / Seg-CQ500 as the main result
+  - New backbone or 5-fold ensemble to chase macro Dice 0.52
+  - Detect-then-subtype cascade unless taxonomy shows extra-axial misses dominate
+  - Unfreezing the locked 29
+  - Presenting SSL train EMA 0.471 as the test score
+
+ssl_filters:
+  # Simulated on existing teacher masks. Retrain only the winner on Kaggle.
+  - id: expert_only
+    description: Drop all teacher voxels (163 expert labels only)
+  - id: drop_low_confidence
+    description: Drop teacher voxels with max-softmax < 0.70
+    confidence_min: 0.70
+  - id: drop_teacher_edh
+    description: Ignore teacher EDH voxels (keep other teacher classes)
+  - id: drop_skull_adjacent
+    description: Drop teacher hemorrhage voxels within 2 mm of bone
+    skull_adjacent_mm: 2.0

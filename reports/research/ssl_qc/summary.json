@@ -1,0 +1,19 @@
+{
+  "status": "blocked",
+  "blocked": [
+    "teacher masks missing (see protocol paths.teacher_mask_candidates)"
+  ],
+  "headline": {
+    "locked_macro_dice": 0.401539,
+    "train_ema_displayed": 0.471114,
+    "volume_error_mean_ml": null,
+    "per_class_dice": {
+      "EDH": 0.108,
+      "SDH": 0.712,
+      "SAH": 0.52,
+      "IPH": 0.395,
+      "IVH": 0.273
+    }
+  },
+  "note": "Locked SSL macro Dice is 0.402 vs expert-only 0.455 / ensemble 0.489. Place teacher masks and re-run before any Kaggle retrain."
+}

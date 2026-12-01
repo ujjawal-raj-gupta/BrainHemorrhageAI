@@ -1,0 +1,54 @@
+{
+  "status": "ok",
+  "mode": "smoke",
+  "case_id": "EDH_1",
+  "edh_taxonomy": {
+    "case_id": "EDH_1",
+    "gt_edh_ml": 133.3241482880112,
+    "pred_edh_ml": 66.6627147620602,
+    "edh_dice": 0.6666709377338143,
+    "gt_present": true,
+    "pred_detected": true,
+    "miss_fraction": 0.0,
+    "swap_sdh_fraction": 0.4999951950335867,
+    "swap_other_fraction": 0.0,
+    "tp_fraction": 0.5000048049664133,
+    "mean_bone_distance_mm": null,
+    "oracle_dice_r1": 0.9999375315345618,
+    "oracle_dice_r2": 1.0,
+    "oracle_dice_r3": 1.0,
+    "tags": [
+      "swap_sdh",
+      "detected"
+    ]
+  },
+  "bootstrap_demo": {
+    "cohort": "smoke_synthetic",
+    "resampling_unit": "patient",
+    "estimand": "mean_per_case_edh_dice",
+    "n": 3,
+    "n_boot": 1000,
+    "seed": 42,
+    "confidence_level": 0.95,
+    "mean": 0.2788903125779381,
+    "ci_low": 0.05000000000000001,
+    "ci_high": 0.6666709377338144
+  },
+  "locked_table_dice_vs_volume": {
+    "overlap_winner": "nnunet_ssl_2fold",
+    "overlap_macro_dice": 0.488552,
+    "volume_winner": "nnunet_dataset501_fold0",
+    "volume_mae_ml": 14.3178,
+    "claim": "Do not pick a single 'best model'. Ensemble wins Dice; fold-0 nnU-Net wins milliliters. That is the evaluation chapter."
+  },
+  "ssl_qc_on_demo_expert_as_teacher": {
+    "status": "ok",
+    "n_paired": 1,
+    "worst_teacher_class": {
+      "subtype": "SAH",
+      "dice": 0.9999999998106062
+    }
+  },
+  "n_demo_label_files": 17,
+  "next": "Point --predictions-dir at locked-test masks to run the real taxonomy."
+}

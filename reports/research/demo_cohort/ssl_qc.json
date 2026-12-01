@@ -1,0 +1,230 @@
+{
+  "status": "ok",
+  "n_paired": 17,
+  "teacher_dir": "C:\\Users\\UJJAWAL\\Downloads\\elsem3\\reports\\research\\demo_cohort\\teacher_proxy",
+  "mean_teacher_vs_expert_dice": {
+    "EDH": 0.16810130197430345,
+    "SDH": 0.563473152881498,
+    "SAH": 0.6554815715520761,
+    "IPH": 0.6470588235209163,
+    "IVH": 0.41176470588008873
+  },
+  "worst_teacher_class": {
+    "subtype": "EDH",
+    "dice": 0.16810130197430345
+  },
+  "mean_teacher_edh_bone_distance_mm": null,
+  "filters": [
+    {
+      "filter_id": "expert_only",
+      "description": "Drop all teacher voxels (163 expert labels only)",
+      "mean_agreement_macro_dice": 0.5411764705785362,
+      "n": 17
+    },
+    {
+      "filter_id": "drop_low_confidence",
+      "description": "Drop teacher voxels with max-softmax < 0.70",
+      "mean_agreement_macro_dice": 0.4891759111617765,
+      "n": 17
+    },
+    {
+      "filter_id": "drop_teacher_edh",
+      "description": "Ignore teacher EDH voxels (keep other teacher classes)",
+      "mean_agreement_macro_dice": 0.4891759111617765,
+      "n": 17
+    },
+    {
+      "filter_id": "drop_skull_adjacent",
+      "description": "Drop teacher hemorrhage voxels within 2 mm of bone",
+      "mean_agreement_macro_dice": 0.4891759111617765,
+      "n": 17
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "all_classes",
+      "macro_dice": 0.8821500685056701,
+      "dice_0": 0.9999961675416034,
+      "dice_EDH": 0.5720081134742376,
+      "dice_SDH": 0.9815993721027155,
+      "dice_SAH": 0.8571428569573284,
+      "dice_IPH": 0.9999999999968329,
+      "dice_IVH": 0.9999999999972364
+    },
+    {
+      "case_id": "EDH_1",
+      "macro_dice": 0.11428649876779426,
+      "dice_0": 0.9999999999999939,
+      "dice_EDH": 0.5714324938389713,
+      "dice_SDH": 0.0,
+      "dice_SAH": 0.0,
+      "dice_IPH": 0.0,
+      "dice_IVH": 0.0
+    },
+    {
+      "case_id": "EDH_2",
+      "macro_dice": 0.11428830503453791,
+      "dice_0": 0.9999999999999943,
+      "dice_EDH": 0.5714415251726895,
+      "dice_SDH": 0.0,
+      "dice_SAH": 0.0,
+      "dice_IPH": 0.0,
+      "dice_IVH": 0.0
+    },
+    {
+      "case_id": "four_classes_EDH_SDH_SAH_IPH_1",
+      "macro_dice": 0.6751889816186568,
+      "dice_0": 0.9999728614556839,
+      "dice_EDH": 0.5713814160705447,
+      "dice_SDH": 0.9474206349196759,
+      "dice_SAH": 0.8571428571157667,
+      "dice_IPH": 0.9999999999872967,
+      "dice_IVH": 0.0
+    },
+    {
+      "case_id": "four_classes_EDH_SDH_SAH_IPH_2",
+      "macro_dice": 0.6157640121817867,
+      "dice_0": 0.9999764801629811,
+      "dice_EDH": 0.5714585850067153,
+      "dice_SDH": 0.650023591984515,
+      "dice_SAH": 0.8573378839297837,
+      "dice_IPH": 0.9999999999879197,
+      "dice_IVH": 0.0
+    },
+    {
+      "case_id": "four_classes_SDH_SAH_IPH_IVH_1",
+      "macro_dice": 0.7714285714276263,
+      "dice_0": 0.9996645552083817,
+      "dice_EDH": 0.0,
+      "dice_SDH": 0.9999999999991637,
+      "dice_SAH": 0.8571428571406283,
+      "dice_IPH": 0.9999999999991626,
+      "dice_IVH": 0.9999999999991771
+    },
+    {
+      "case_id": "four_classes_SDH_SAH_IPH_IVH_2",
+      "macro_dice": 0.7714171337005442,
+      "dice_0": 0.9999506888641296,
+      "dice_EDH": 0.0,
+      "dice_SDH": 0.9999999999871828,
+      "dice_SAH": 0.8570856685176724,
+      "dice_IPH": 0.999999999998979,
+      "dice_IVH": 0.9999999999988868
+    },
+    {
+      "case_id": "four_classes_SDH_SAH_IPH_IVH_3",
+      "macro_dice": 0.7714285714213698,
+      "dice_0": 0.99925022742256,
+      "dice_EDH": 0.0,
+      "dice_SDH": 0.9999999999981399,
+      "dice_SAH": 0.8571428571419571,
+      "dice_IPH": 0.9999999999980409,
+      "dice_IVH": 0.9999999999687109
+    },
+    {
+      "case_id": "four_classes_SDH_SAH_IPH_IVH_4",
+      "macro_dice": 0.7714172604863949,
+      "dice_0": 0.9999132093766029,
+      "dice_EDH": 0.0,
+      "dice_SDH": 0.9999999999981022,
+      "dice_SAH": 0.8570863024459908,
+      "dice_IPH": 0.9999999999893684,
+      "dice_IVH": 0.9999999999985135
+    },
+    {
+      "case_id": "IPH_1",
+      "macro_dice": 0.3714408602111903,
+      "dice_0": 0.9999723325171384,
+      "dice_EDH": 0.0,
+      "dice_SDH": 0.0,
+      "dice_SAH": 0.8572043010568343,
+      "dice_IPH": 0.9999999999991174,
+      "dice_IVH": 0.0
+    },
+    {
+      "case_id": "IPH_2",
+      "macro_dice": 0.3714285714054446,
+      "dice_0": 0.9999926690742637,
+      "dice_EDH": 0.0,
+      "dice_SDH": 0.0,
+      "dice_SAH": 0.8571428570284189,
+      "dice_IPH": 0.9999999999988041,
+      "dice_IVH": 0.0
+    },
+    {
+      "case_id": "IVH_1",
+      "macro_dice": 0.5714689265368282,
+      "dice_0": 0.9999754223881542,
+      "dice_EDH": 0.0,
+      "dice_SDH": 0.0,
+      "dice_SAH": 0.8573446327380881,
+      "dice_IPH": 0.9999999999463519,
+      "dice_IVH": 0.9999999999997014
+    },
+    {
+      "case_id": "IVH_2",
+      "macro_dice": 0.1999999999998563,
+      "dice_0": 0.999999999999994,
+      "dice_EDH": 0.0,
+      "dice_SDH": 0.0,
+      "dice_SAH": 0.0,
+      "dice_IPH": 0.0,
+      "dice_IVH": 0.9999999999992815
+    },
+    {
+      "case_id": "SAH_1",
+      "macro_dice": 0.3714285714279882,
+      "dice_0": 0.9993499799539493,
+      "dice_EDH": 0.0,
+      "dice_SDH": 0.999999999997988,
+      "dice_SAH": 0.8571428571419527,
+      "dice_IPH": 0.0,
+      "dice_IVH": 0.0
+    },
+    {
+      "case_id": "SAH_2",
+      "macro_dice": 0.17142302842093596,
+      "dice_0": 0.9997990374261005,
+      "dice_EDH": 0.0,
+      "dice_SDH": 0.0,
+      "dice_SAH": 0.8571151421046798,
+      "dice_IPH": 0.0,
+      "dice_IVH": 0.0
+    },
+    {
+      "case_id": "SDH_1",
+      "macro_dice": 0.5714311286039142,
+      "dice_0": 0.9996112840158392,
+      "dice_EDH": 0.0,
+      "dice_SDH": 0.9999999999996744,
+      "dice_SAH": 0.8571556430661927,
+      "dice_IPH": 0.9999999999537038,
+      "dice_IVH": 0.0
+    },
+    {
+      "case_id": "SDH_2",
+      "macro_dice": 0.19999999999966184,
+      "dice_0": 0.9999999999999949,
+      "dice_EDH": 0.0,
+      "dice_SDH": 0.9999999999983092,
+      "dice_SAH": 0.0,
+      "dice_IPH": 0.0,
+      "dice_IVH": 0.0
+    }
+  ],
+  "locked_ssl_reminder": {
+    "locked_macro_dice": 0.401539,
+    "train_ema_displayed": 0.471114,
+    "volume_error_mean_ml": null,
+    "per_class_dice": {
+      "EDH": 0.108,
+      "SDH": 0.712,
+      "SAH": 0.52,
+      "IPH": 0.395,
+      "IVH": 0.273
+    }
+  },
+  "next": "Retrain on Kaggle only the filter with the largest EDH agreement gain versus expert_only. If it does not beat 0.455 locked, publish negative.",
+  "proxy": true,
+  "proxy_note": "Synthetic teacher: 60% of EDH voxels swapped to SDH, 25% of SAH dropped. Not the 800 Dataset502 teachers."
+}
