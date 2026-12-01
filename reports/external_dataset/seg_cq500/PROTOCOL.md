@@ -43,10 +43,22 @@ describe the predicted subtype mix.
 
 ## Grid
 
-Scoring happens on the `ICH_mask.nii.gz` grid. If a prediction's grid
+Scoring happens on the `ICH_mask.nii.gz` voxel grid. If a prediction's grid
 differs, only the prediction is resampled onto the mask grid, using nearest
 neighbour (`research.external_eval.resample_nearest`). Ground truth and CT
 are never resampled or rewritten.
+
+When the mask's shape equals the CT's (all 51 cases), the mask voxel grid
+is the CT voxel grid. The CT affine defines its world geometry, and the
+prediction is placed on it through the CT affine. The ICH header affine is
+not used. In 8 cases (CQ500-CT-125, -173, -19, -488, -489, -61, -65, -75)
+that header is a tilt-approximated rewrite: the CT stores a gantry-tilt
+shear in sform code 2, while the mask stores a rotation (sform code 1,
+qform code 2). The mask's grid corners then sit 17–78 CT voxels away from
+the CT's. Voxel evidence shows the arrays align: mean HU inside ICH by
+voxel index is 46–65 (blood), versus 27–226 when mapped through the mask
+header; and 0.95–1.00 of ICH voxels fall inside the brain mask, which
+shares the CT affine. Each row records `ich_header_corner_shift_ct_vox`.
 
 ## Primary endpoint
 
@@ -140,4 +152,10 @@ cross-validation, not external performance.
 
 ## Change log
 
-- (none)
+- 2026-12-01, before any Seg-CQ500 score: the grid rule now uses
+  CT-affine voxel correspondence when the mask and CT shapes match,
+  instead of the ICH header affine. Reason: read-only geometry inspection
+  (`seg_cq500_geometry_report.csv`) found tilt-approximated ICH headers in
+  8 cases. Mapping through those headers would misplace the reference by
+  up to 78 voxels. Only the MONAI parity gate on BHSD had been run when
+  this change was made; it does not touch Seg-CQ500.

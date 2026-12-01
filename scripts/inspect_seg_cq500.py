@@ -28,6 +28,7 @@ from research.external_eval import (  # noqa: E402
     SEG_CQ500_VOLUMES,
     grid_corner_displacement_vox,
     list_cases,
+    resample_nearest,
 )
 
 OUT_CSV = SEG_CQ500_REPORTS / "seg_cq500_geometry_report.csv"
@@ -124,14 +125,24 @@ def inspect_case(case_id: str) -> dict:
     row["ich_volume_ml"] = calculate_volume_ml(ich.astype(np.uint8), ich_spacing, label=1)
     row["brain_volume_ml"] = calculate_volume_ml(brain.astype(np.uint8), brain_spacing, label=1)
 
-    same_grid = row["ich_shape_matches_ct"] and row["ich_corner_shift_ct_vox"] <= 0.5
-    row["ich_mean_hu"] = float(ct[ich].mean()) if same_grid and ich.any() else float("nan")
-    both_on_grid = ich.shape == brain.shape and row["brain_corner_shift_ct_vox"] <= 0.5
+    # Voxel-index correspondence with the CT. Where the ICH header disagrees
+    # with the CT affine, the HU under the mask decides which one is right.
+    same_shape = row["ich_shape_matches_ct"] and row["brain_shape_matches_ct"]
+    row["ich_mean_hu"] = float(ct[ich].mean()) if row["ich_shape_matches_ct"] and ich.any() else float("nan")
+    row["ich_mean_hu_via_ich_header"] = float("nan")
+    if row["ich_corner_shift_ct_vox"] > 0.5 and ich.any():
+        mapped = resample_nearest(ich.astype(np.uint8), ich_img.affine, ct.shape, ct_img.affine) > 0
+        row["ich_mean_hu_via_ich_header"] = float(ct[mapped].mean()) if mapped.any() else float("nan")
+    row["ich_header_note"] = (
+        "tilt-approximated ICH header; voxel arrays align with CT"
+        if row["ich_corner_shift_ct_vox"] > 0.5
+        else ""
+    )
     row["ich_inside_brain_fraction"] = (
-        float((ich & brain).sum() / ich.sum()) if both_on_grid and ich.any() else float("nan")
+        float((ich & brain).sum() / ich.sum()) if same_shape and ich.any() else float("nan")
     )
 
-    if same_grid and both_on_grid and ich.any():
+    if same_shape and ich.any():
         row["overlay_slice"] = _overlay(case_id, ct, ich, brain, OVERLAY_DIR / f"{case_id}.png")
     else:
         row["overlay_slice"] = -1
@@ -158,7 +169,9 @@ def main() -> None:
     print("\n== Corner shift above half a CT voxel ==")
     shifted = frame[(frame["ich_corner_shift_ct_vox"] > 0.5) | (frame["brain_corner_shift_ct_vox"] > 0.5)]
     print(
-        shifted[["case_id", "ich_corner_shift_ct_vox", "brain_corner_shift_ct_vox"]].to_string(index=False)
+        shifted[
+            ["case_id", "ich_corner_shift_ct_vox", "brain_corner_shift_ct_vox", "ich_mean_hu", "ich_mean_hu_via_ich_header"]
+        ].to_string(index=False)
         if len(shifted)
         else "none"
     )

@@ -46,6 +46,7 @@ from research.external_eval import (  # noqa: E402
     dilate_mm_multi,
     foreground_probability_histograms,
     git_sha,
+    grid_corner_displacement_vox,
     list_cases,
     resample_nearest,
     sha256_file,
@@ -236,16 +237,19 @@ def score_seg_cq500_case(
     folder = SEG_CQ500_VOLUMES / case_id
     mask_img = nib.load(str(folder / "ICH_mask.nii.gz"))
     brain_img = nib.load(str(folder / "brain.nii.gz"))
+    ct_img = nib.load(str(folder / "CT.nii"))
     gt = np.asarray(mask_img.dataobj) > 0
+    if gt.shape != tuple(ct_img.shape[:3]):
+        raise SystemExit(f"{case_id}: ICH mask shape {gt.shape} differs from CT {ct_img.shape}; protocol has no rule.")
+    reference_affine = np.asarray(ct_img.affine, dtype=np.float64)
     brain = np.asarray(brain_img.dataobj) > 0
     if brain.shape != gt.shape:
-        brain = resample_nearest(brain.astype(np.uint8), brain_img.affine, gt.shape, mask_img.affine) > 0
-    spacing = tuple(float(v) for v in mask_img.header.get_zooms()[:3])
-    ct_img = nib.load(str(folder / "CT.nii"))
-    z_spacing = float(ct_img.header.get_zooms()[2])
+        brain = resample_nearest(brain.astype(np.uint8), brain_img.affine, gt.shape, reference_affine) > 0
+    spacing = tuple(float(v) for v in ct_img.header.get_zooms()[:3])
+    z_spacing = spacing[2]
 
     result = run_backend(factory, model_id, folder / "CT.nii")
-    labels = resample_nearest(result["labels"], result["affine"], gt.shape, mask_img.affine).astype(np.uint8)
+    labels = resample_nearest(result["labels"], result["affine"], gt.shape, reference_affine).astype(np.uint8)
     pred = collapse_to_binary(labels).astype(bool)
 
     nib.save(
@@ -259,8 +263,10 @@ def score_seg_cq500_case(
     row["ct_z_spacing_mm"] = z_spacing
     row["slice_stratum"] = "thin" if z_spacing <= THIN_SLICE_MAX_MM else "thick"
     row["prediction_grid_resampled"] = not (
-        result["labels"].shape == gt.shape and np.allclose(result["affine"], mask_img.affine, atol=1e-4)
+        result["labels"].shape == gt.shape and np.allclose(result["affine"], reference_affine, atol=1e-4)
     )
+    row["ich_header_corner_shift_ct_vox"] = grid_corner_displacement_vox(gt.shape, mask_img.affine, reference_affine)
+    row["reference_grid"] = "CT affine, ICH voxel correspondence"
     row.update(binary_case_metrics(pred, gt))
     row["gt_volume_ml"] = calculate_volume_ml(gt.astype(np.uint8), spacing, label=1)
     row["pred_volume_ml"] = calculate_volume_ml(pred.astype(np.uint8), spacing, label=1)
@@ -292,7 +298,7 @@ def score_seg_cq500_case(
     row["prob_alignment"] = result["prob_alignment"]
     if result["probabilities"] is not None:
         p_fg = 1.0 - result["probabilities"][0]
-        p_fg = resample_nearest(p_fg, result["affine"], gt.shape, mask_img.affine)
+        p_fg = resample_nearest(p_fg, result["affine"], gt.shape, reference_affine)
         positive, negative = foreground_probability_histograms(p_fg, gt)
         np.savez_compressed(out_dirs["curves"] / f"{case_id}.npz", positive=positive, negative=negative)
     return row
