@@ -47,6 +47,10 @@ Thumbs.db
 # Inference dumps and raw predictions stay local (tens of GB).
 reports/*
 !reports/research/
+!reports/external_dataset/
+reports/external_dataset/**/predictions/
+reports/external_dataset/**/overlays/
+reports/external_dataset/**/curves/
 
 # Packaged weights (publish as a GitHub Release, not git)
 model-weights*.tar.gz
