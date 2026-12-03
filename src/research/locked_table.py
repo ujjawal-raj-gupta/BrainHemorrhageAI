@@ -69,7 +69,7 @@ def build_locked_table(protocol: dict[str, Any] | None = None) -> dict[str, Any]
         per_class = None
         if scored and "global_metrics" in scored:
             per_class = scored["global_metrics"].get("per_class")
-        elif "per_class_dice" in published:
+        elif published.get("per_class_dice"):
             per_class = {
                 "1": {"dice": published["per_class_dice"].get("EDH")},
             }
@@ -84,10 +84,7 @@ def build_locked_table(protocol: dict[str, Any] | None = None) -> dict[str, Any]
         )
 
         locked_dice = published.get("test_macro_dice")
-        if experiment_id == "nnunet_dataset502_semi":
-            displayed = published.get("best_val_ema_pseudo_dice")
-        else:
-            displayed = locked_dice
+        displayed = locked_dice
 
         rows.append(
             {

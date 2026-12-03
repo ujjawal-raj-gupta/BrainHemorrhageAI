@@ -30,7 +30,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT / "src"))
 
 from deployment.inference.factory import InferenceFactory  # noqa: E402
-from evaluation.volume_metrics import SUBTYPE_LABELS, calculate_volume_ml  # noqa: E402
+from evaluation.volume_metrics import calculate_volume_ml  # noqa: E402
 from research.bootstrap import bootstrap_mean_ci  # noqa: E402
 from research.external_eval import (  # noqa: E402
     BHSD_IMAGES,
@@ -52,13 +52,10 @@ from research.external_eval import (  # noqa: E402
     sha256_file,
     subtype_voxel_counts,
 )
-from research.score import score_case  # noqa: E402
-
 LOG = logging.getLogger("external_eval")
 MODEL_IDS = ("monai_best30h", "nnunet_fold0", "nnunet_ssl_2fold", "nnunet_dataset502_semi")
 STORED_MONAI_PREDS = PROJECT_ROOT / "reports" / "evaluation" / "monai_label192_preds" / "prediction_masks"
-HARVESTED_NNUNET = PROJECT_ROOT / "reports" / "research" / "demo_cohort" / "harvested_nnunet_scores.csv"
-DEMO_MANIFEST = PROJECT_ROOT / "data" / "demo" / "MANIFEST.csv"
+WRAPPER_PARITY_CASE = PROJECT_ROOT / "data" / "demo" / "03_by_class" / "01_EDH" / "EDH_2.nii.gz"
 BRAIN_RADII_MM = (5.0, 10.0)
 THIN_SLICE_MAX_MM = 1.0
 PARITY_TOL = 1e-6
@@ -184,47 +181,74 @@ def parity_monai(factory: InferenceFactory, n_cases: int) -> pd.DataFrame:
 
 
 def parity_nnunet(factory: InferenceFactory, model_id: str) -> pd.DataFrame:
-    finding = SEG_CQ500_REPORTS / "parity" / "NNUNET_PARITY_FINDING.md"
-    if finding.is_file():
-        raise SystemExit(
-            "harvested_nnunet_scores.csv pairs EDH_02 predictions with EDH_2 ground truth, so it "
-            f"cannot serve as an nnU-Net parity reference. See {finding}."
-        )
-    if not HARVESTED_NNUNET.is_file():
-        raise SystemExit(f"Missing {HARVESTED_NNUNET}")
-    harvested = pd.read_csv(HARVESTED_NNUNET)
-    harvested = harvested[harvested["model_id"] == model_id]
-    if harvested.empty:
-        raise SystemExit(f"No harvested internal scores for {model_id}; nnU-Net parity cannot run.")
-    manifest = pd.read_csv(DEMO_MANIFEST, dtype=str)
-    rows = []
-    for _, known in harvested.iterrows():
-        entry = manifest[manifest["filename"] == f"{known['case_id']}.nii.gz"]
-        folder = entry.iloc[0]["folder"].replace("\\", "/")
-        image = PROJECT_ROOT / "data" / "demo" / folder / f"{known['case_id']}.nii.gz"
-        reference_path = PROJECT_ROOT / "data" / "demo" / "ground_truth" / folder / f"{known['case_id']}.nii.gz"
-        reference = nib.load(str(reference_path))
-        gt = np.asarray(reference.dataobj).astype(np.int64)
-        result = run_backend(factory, model_id, image)
-        fresh = resample_nearest(result["labels"], result["affine"], gt.shape, reference.affine)
-        spacing = tuple(float(v) for v in reference.header.get_zooms()[:3])
-        scored = score_case(fresh.astype(np.int64), gt, spacing, case_id=known["case_id"])
-        compare = ["macro_dice", "pred_total_ml"] + [f"dice_{SUBTYPE_LABELS[c]}" for c in SUBTYPE_LABELS]
-        diffs = {key: abs(float(scored[key]) - float(known[key])) for key in compare}
-        known_bin = binary_case_metrics(collapse_to_binary(fresh), collapse_to_binary(gt))["dice"]
-        rows.append(
-            {
-                "model_id": model_id,
-                "case_id": known["case_id"],
-                "reference": "harvested_nnunet_scores.csv (research.score.score_case)",
-                "fresh_binary_dice": known_bin,
-                "max_abs_diff_vs_internal": max(diffs.values()),
-                "diffs": json.dumps({k: round(v, 8) for k, v in diffs.items()}),
-                "pass": max(diffs.values()) <= 1e-4,
-            }
-        )
-        LOG.info("parity %s %s max diff %.2e", model_id, known["case_id"], max(diffs.values()))
-    return pd.DataFrame(rows)
+    """Wrapper parity: the scorer's chain against a direct nnUNetPredictor call.
+
+    Both use the same prepared model folder and predictor settings. This shows the
+    scorer reproduces nnU-Net's own output; it does not show equivalence with the
+    locked run, whose mirroring setting is unrecorded (see NNUNET_PARITY_FINDING.md).
+    """
+    import shutil
+
+    import torch
+    from nnunetv2.inference.predict_from_raw_data import nnUNetPredictor
+
+    image = WRAPPER_PARITY_CASE
+    reference = nib.load(str(image))
+    result = run_backend(factory, model_id, image)
+    via_scorer = resample_nearest(result["labels"], result["affine"], reference.shape[:3], reference.affine)
+
+    backend = factory.create(model_id)
+    out_dir = SEG_CQ500_REPORTS / "parity" / "_direct" / model_id
+    if out_dir.exists():
+        shutil.rmtree(out_dir)
+    out_dir.mkdir(parents=True)
+    predictor = nnUNetPredictor(
+        tile_step_size=0.5,
+        use_gaussian=True,
+        use_mirroring=backend._use_mirroring,
+        perform_everything_on_device=False,
+        device=torch.device("cpu"),
+        verbose=False,
+        verbose_preprocessing=False,
+        allow_tqdm=False,
+    )
+    predictor.initialize_from_trained_model_folder(
+        str(backend._model_dir), use_folds=backend._use_folds, checkpoint_name="checkpoint_best.pth"
+    )
+    t0 = time.perf_counter()
+    predictor.predict_from_files(
+        [[str(image)]],
+        [str(out_dir / "direct")],
+        save_probabilities=False,
+        overwrite=True,
+        num_processes_preprocessing=1,
+        num_processes_segmentation_export=1,
+        folder_with_segs_from_prev_stage=None,
+        num_parts=1,
+        part_id=0,
+    )
+    LOG.info("direct nnUNetPredictor %s in %.1fs", model_id, time.perf_counter() - t0)
+    direct_img = nib.load(str(out_dir / "direct.nii.gz"))
+    direct = np.asarray(direct_img.dataobj).astype(np.uint8)
+
+    spacing = tuple(float(v) for v in reference.header.get_zooms()[:3])
+    differing = int(np.count_nonzero(direct != via_scorer)) if direct.shape == via_scorer.shape else -1
+    affine_diff = float(np.abs(np.asarray(direct_img.affine) - np.asarray(reference.affine)).max())
+    row = {
+        "model_id": model_id,
+        "case_id": image.name.replace(".nii.gz", ""),
+        "reference": "direct nnUNetPredictor.predict_from_files, same model folder and settings",
+        "scope": "wrapper parity only; not equivalence with the locked run (mirroring unrecorded)",
+        "use_mirroring": backend._use_mirroring,
+        "use_folds": ";".join(str(f) for f in backend._use_folds),
+        "label_voxels_differing": differing,
+        "direct_affine_max_abs_diff": affine_diff,
+        "scorer_foreground_ml": _ml(np.count_nonzero(via_scorer), spacing),
+        "direct_foreground_ml": _ml(np.count_nonzero(direct), spacing),
+        "pass": differing == 0 and affine_diff < 1e-4,
+    }
+    LOG.info("wrapper parity %s: %d voxels differ, affine diff %.2e", model_id, differing, affine_diff)
+    return pd.DataFrame([row])
 
 
 # ---------------------------------------------------------------- per case

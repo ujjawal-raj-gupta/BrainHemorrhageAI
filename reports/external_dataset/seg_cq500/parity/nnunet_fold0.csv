@@ -1,2 +1,2 @@
-model_id,case_id,reference,fresh_binary_dice,max_abs_diff_vs_internal,diffs,pass,git_sha
-nnunet_fold0,EDH_2,harvested_nnunet_scores.csv (research.score.score_case),0.8814887071358896,38.8921088262888,"{""macro_dice"": 0.0, ""pred_total_ml"": 38.89210883, ""dice_EDH"": 0.0, ""dice_SDH"": 0.0, ""dice_SAH"": 0.0, ""dice_IPH"": 0.0, ""dice_IVH"": 0.0}",False,c17438131ed17af917535e4792b6ed9ea4376b90-dirty
+model_id,case_id,reference,scope,use_mirroring,use_folds,label_voxels_differing,direct_affine_max_abs_diff,scorer_foreground_ml,direct_foreground_ml,pass,git_sha
+nnunet_fold0,EDH_2,"direct nnUNetPredictor.predict_from_files, same model folder and settings",wrapper parity only; not equivalence with the locked run (mirroring unrecorded),False,0,0,0.0,43.00992395656016,43.00992395656016,True,ea6d787a509c6578572122b8b3cae54acda59a11-dirty

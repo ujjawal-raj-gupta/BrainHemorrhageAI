@@ -1,11 +1,12 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
+import { animated, useSpring } from "@react-spring/web";
 
 import { StepHeading } from "@/components/workspace/step-heading";
 import { COHORT_LABEL, expectedRangeLabel, PUBLISHED_MODELS } from "@/content/registry";
 import { API_MODEL_IDS, COMPARE_PRESETS, type ComparePresetId } from "@/features/workspace/compare-presets";
 import { type ModelMode, useWorkspaceStore } from "@/stores/workspace-store";
+import { restrained } from "@/lib/motion/physics";
 import { cn } from "@/lib/utils";
 
 const MODE_FOR_ID: Record<string, ModelMode> = {
@@ -16,6 +17,7 @@ const MODE_FOR_ID: Record<string, ModelMode> = {
 };
 
 function Radio({ checked }: { checked: boolean }) {
+  const springs = useSpring({ scale: checked ? 1 : 0, config: restrained });
   return (
     <span
       aria-hidden
@@ -24,11 +26,9 @@ function Radio({ checked }: { checked: boolean }) {
         checked ? "border-primary" : "border-border-strong",
       )}
     >
-      <motion.span
-        initial={false}
-        animate={{ scale: checked ? 1 : 0 }}
-        transition={{ type: "spring", stiffness: 500, damping: 30 }}
+      <animated.span
         className="size-2 rounded-full bg-primary"
+        style={{ transform: springs.scale.to((scale) => `scale(${scale})`) }}
       />
     </span>
   );
@@ -43,7 +43,7 @@ export function ModelSelectSection() {
 
   return (
     <div id="models" className="scroll-mt-28">
-      <StepHeading step={2} title="Choose a model" done />
+      <StepHeading step={2} title="Choose a Model" done />
       <div role="radiogroup" aria-label="Model" className="overflow-hidden rounded-lg border border-border bg-surface">
         {PUBLISHED_MODELS.map((model) => {
           const value = MODE_FOR_ID[model.id];
@@ -61,9 +61,7 @@ export function ModelSelectSection() {
                 checked ? "bg-primary-subtle/60" : "hover:bg-surface-muted/60",
               )}
             >
-              {checked ? (
-                <motion.span layoutId="model-rail" className="absolute inset-y-0 left-0 w-[3px] bg-primary" />
-              ) : null}
+              {checked ? <span className="absolute inset-y-0 left-0 w-[3px] bg-primary" /> : null}
               <Radio checked={checked} />
               <span className="min-w-0 flex-1">
                 <span className="flex flex-wrap items-baseline justify-between gap-x-3">
@@ -76,7 +74,7 @@ export function ModelSelectSection() {
                   <span className="text-muted-foreground"> · {COHORT_LABEL[model.macroDice.cohort]}</span>
                   {model.trainingEmaDice ? (
                     <span className="block text-muted-foreground">
-                      {model.trainingEmaDice.display} is the training EMA, not a test score
+                      {model.trainingEmaDice.display} is the training EMA, not the published Dice
                     </span>
                   ) : null}
                 </span>
@@ -96,12 +94,10 @@ export function ModelSelectSection() {
             mode === "compare" ? "bg-primary-subtle/60" : "hover:bg-surface-muted/60",
           )}
         >
-          {mode === "compare" ? (
-            <motion.span layoutId="model-rail" className="absolute inset-y-0 left-0 w-[3px] bg-primary" />
-          ) : null}
+          {mode === "compare" ? <span className="absolute inset-y-0 left-0 w-[3px] bg-primary" /> : null}
           <Radio checked={mode === "compare"} />
           <span>
-            <span className="block text-sm font-semibold">Compare several models</span>
+            <span className="block text-sm font-semibold">Compare Several Models</span>
             <span className="mt-0.5 block text-xs text-muted-foreground">
               Runs them one after another on the same scan. Expect the sum of their run times.
             </span>
@@ -109,34 +105,49 @@ export function ModelSelectSection() {
         </button>
       </div>
 
-      <AnimatePresence initial={false}>
-        {mode === "compare" ? (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.2 }}
-            className="overflow-hidden"
-          >
-            <label htmlFor="compare-preset" className="mt-3 block text-xs font-medium">
-              Models to compare
-            </label>
-            <select
-              id="compare-preset"
-              value={comparePreset}
-              disabled={locked}
-              onChange={(e) => setComparePreset(e.target.value as ComparePresetId)}
-              className="mt-1 h-10 w-full rounded-md border border-border bg-surface px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
-            >
-              {COMPARE_PRESETS.map((preset) => (
-                <option key={preset.id} value={preset.id}>
-                  {preset.label}
-                </option>
-              ))}
-            </select>
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
+      {mode === "compare" ? (
+        <ComparePicker
+          comparePreset={comparePreset}
+          locked={locked}
+          onChange={setComparePreset}
+        />
+      ) : null}
     </div>
+  );
+}
+
+function ComparePicker({
+  comparePreset,
+  locked,
+  onChange,
+}: {
+  comparePreset: ComparePresetId;
+  locked: boolean;
+  onChange: (preset: ComparePresetId) => void;
+}) {
+  const springs = useSpring({ from: { opacity: 0, y: -6 }, to: { opacity: 1, y: 0 }, config: restrained });
+  return (
+    <animated.div
+      style={{ opacity: springs.opacity, transform: springs.y.to((y) => `translate3d(0, ${y}px, 0)`) }}
+    >
+      <label htmlFor="compare-preset" className="mt-3 block text-xs font-medium">
+        Models to Compare
+      </label>
+      <select
+        id="compare-preset"
+        name="compare-preset"
+        autoComplete="off"
+        value={comparePreset}
+        disabled={locked}
+        onChange={(e) => onChange(e.target.value as ComparePresetId)}
+        className="mt-1 h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+      >
+        {COMPARE_PRESETS.map((preset) => (
+          <option key={preset.id} value={preset.id}>
+            {preset.label}
+          </option>
+        ))}
+      </select>
+    </animated.div>
   );
 }

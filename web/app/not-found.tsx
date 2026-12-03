@@ -8,12 +8,12 @@ export default function NotFound() {
   return (
     <PageContainer>
       <EmptyState
-        title="Page not found"
+        title="Page Not Found"
         description="That route does not exist in the BrainHemorrhageAI workbench."
       />
       <div className="mt-4 flex justify-center">
         <Button asChild>
-          <Link href="/">Back to home</Link>
+          <Link href="/">Back to Home</Link>
         </Button>
       </div>
     </PageContainer>

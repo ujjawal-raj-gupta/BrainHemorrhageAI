@@ -1,10 +1,12 @@
 "use client";
 
-import { motion, useReducedMotion } from "framer-motion";
+import { animated, useSpring } from "@react-spring/web";
 
 import { MetricInfo } from "@/components/ui/metric-info";
 import { METRIC_TOOLTIPS } from "@/content/explainers";
-import { type Figure, formatDuration, LOCKED_TEST, PUBLISHED_MODELS } from "@/content/registry";
+import { type Figure, formatDuration, PUBLISHED_MODELS, TRAINING_SET } from "@/content/registry";
+import { formatScore } from "@/lib/format";
+import { restrained } from "@/lib/motion/physics";
 import { cn } from "@/lib/utils";
 
 const AXIS_MAX = 0.6;
@@ -26,6 +28,38 @@ function Value({ figure }: { figure: Figure }) {
   );
 }
 
+function ScoreMark({ name, value, index }: { name: string; value: number; index: number }) {
+  const springs = useSpring({
+    from: { opacity: 0, x: -10 },
+    to: { opacity: 1, x: 0 },
+    delay: index * 60,
+    config: restrained,
+  });
+  return (
+    <>
+      <div
+        aria-hidden
+        className="absolute h-px bg-border-strong"
+        style={{ width: `${(value / AXIS_MAX) * 100}%` }}
+      />
+      <animated.div
+        className="absolute flex items-center"
+        style={{
+          left: `${(value / AXIS_MAX) * 100}%`,
+          opacity: springs.opacity,
+          transform: springs.x.to((x) => `translate3d(${x}px, 0, 0)`),
+        }}
+      >
+        <span className="-ml-1.5 size-3 rounded-full border-2 border-surface bg-primary" />
+        <span className="ml-2 whitespace-nowrap text-xs">
+          <span className="font-medium">{name}</span>{" "}
+          <span className="text-muted-foreground tabular">{formatScore(value)}</span>
+        </span>
+      </animated.div>
+    </>
+  );
+}
+
 function DotRow({
   label,
   hint,
@@ -35,7 +69,6 @@ function DotRow({
   hint: string;
   points: { id: string; name: string; value: number | null }[];
 }) {
-  const reduce = useReducedMotion();
   return (
     <div>
       <p className="text-sm font-medium">{label}</p>
@@ -56,29 +89,7 @@ function DotRow({
                 {point.name}: not reported
               </span>
             ) : (
-              <>
-                <motion.div
-                  aria-hidden
-                  className="absolute h-px bg-border-strong"
-                  initial={reduce ? false : { width: 0 }}
-                  whileInView={{ width: `${(point.value / AXIS_MAX) * 100}%` }}
-                  viewport={{ once: true, margin: "-60px" }}
-                  transition={{ duration: 0.7, delay: i * 0.1, ease: [0.22, 1, 0.36, 1] }}
-                />
-                <motion.div
-                  className="absolute flex items-center"
-                  initial={reduce ? false : { left: "0%" }}
-                  whileInView={{ left: `${(point.value / AXIS_MAX) * 100}%` }}
-                  viewport={{ once: true, margin: "-60px" }}
-                  transition={{ duration: 0.7, delay: i * 0.1, ease: [0.22, 1, 0.36, 1] }}
-                >
-                  <span className="-ml-1.5 size-3 rounded-full border-2 border-surface bg-primary shadow-sm" />
-                  <span className="ml-2 whitespace-nowrap text-xs">
-                    <span className="font-medium">{point.name}</span>{" "}
-                    <span className="text-muted-foreground tabular">{point.value.toFixed(3)}</span>
-                  </span>
-                </motion.div>
-              </>
+              <ScoreMark name={point.name} value={point.value} index={i} />
             )}
           </div>
         ))}
@@ -102,25 +113,23 @@ export function PublishedSection() {
       <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
         <div className="grid gap-x-12 gap-y-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
           <div>
-            <h2 className="text-3xl">Published results</h2>
+            <h2 className="text-3xl">Published Results</h2>
             <p className="mt-3 leading-relaxed text-muted-foreground">
-              Every model was scored once on the locked BHSD test: {LOCKED_TEST.cases} cases, never used for
-              training or tuning. Metric: {LOCKED_TEST.estimand}.
+              The models were trained on {TRAINING_SET.cases} labeled scans. Metric: pooled macro Dice over classes 1–5 (EDH, SDH, SAH, IPH, IVH).
             </p>
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-              Epidural hemorrhage is the weak class for every model that reports it. These figures describe
-              the test cohort, not the scan you upload.
+              Epidural hemorrhage is the weak class for every model that reports it. These figures are not a score of the scan you upload.
             </p>
           </div>
 
           <div className="grid gap-8">
             <DotRow
-              label="Macro Dice, locked test"
+              label="Macro Dice"
               hint="Higher is better. Mean overlap across the five subtypes."
               points={PUBLISHED_MODELS.map((m) => ({ id: m.id, name: m.name, value: m.macroDice.value }))}
             />
             <DotRow
-              label="EDH Dice, locked test"
+              label="EDH Dice"
               hint="Overlap on epidural hemorrhage alone."
               points={PUBLISHED_MODELS.map((m) => ({ id: m.id, name: m.name, value: m.edhDice.value }))}
             />
@@ -129,7 +138,7 @@ export function PublishedSection() {
 
         <div className="mt-12 overflow-x-auto rounded-lg border border-border bg-background">
           <table className="w-full min-w-[720px] text-left text-sm">
-            <caption className="sr-only">Published locked-test metrics for each model</caption>
+            <caption className="sr-only">Published metrics for each model</caption>
             <thead>
               <tr className="border-b border-border text-xs text-muted-foreground">
                 <th className="px-4 py-3 font-medium">Model</th>
@@ -179,14 +188,14 @@ export function PublishedSection() {
             </tbody>
           </table>
           <div className="space-y-1 border-t border-border px-4 py-3 text-xs leading-relaxed text-muted-foreground">
-            <p>All values: locked BHSD test, {LOCKED_TEST.cases} cases, unless marked.</p>
+            <p>The models were trained on {TRAINING_SET.cases} labeled scans. Values below are the published figures, unless marked.</p>
             <p>
               <span className="text-primary">†</span> README figure; not in the experiment registry.
             </p>
             {ssl?.trainingEmaDice ? (
               <p>
-                {ssl.name}: {ssl.trainingEmaDice.display} is the training EMA of validation Dice, not a test score.
-                Its locked-test Dice is {ssl.macroDice.display}.
+                {ssl.name}: {ssl.trainingEmaDice.display} is the training EMA of validation Dice, not the published Dice.
+                The published Dice is {ssl.macroDice.display}.
               </p>
             ) : null}
           </div>

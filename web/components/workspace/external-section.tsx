@@ -1,9 +1,10 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { Reveal } from "@/components/motion/reveal";
 
 import { EXTERNAL_STATUS, type ExternalStatus, SEG_CQ500 } from "@/content/external";
 import { publishedModel } from "@/content/registry";
+import { formatScore } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const STATUS_LABEL: Record<ExternalStatus, string> = {
@@ -23,9 +24,7 @@ function StatusMark({ status }: { status: ExternalStatus }) {
       )}
     >
       <span className="relative flex size-2">
-        {status === "scoring" ? (
-          <span className="absolute inset-0 animate-ping rounded-full bg-primary/50" />
-        ) : null}
+        {status === "scoring" ? <span className="absolute inset-0 animate-ping rounded-full bg-primary/50 motion-reduce:hidden" /> : null}
         <span
           className={cn(
             "relative size-2 rounded-full",
@@ -45,7 +44,7 @@ export function ExternalSection() {
     <section id="external" className="scroll-mt-28 border-t border-border">
       <div className="mx-auto grid max-w-6xl gap-x-12 gap-y-8 px-4 py-14 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
         <div>
-          <h2 className="text-3xl">External check on {SEG_CQ500.name}</h2>
+          <h2 className="text-3xl">External Check on {SEG_CQ500.name}</h2>
           <p className="mt-3 leading-relaxed text-muted-foreground">{SEG_CQ500.role}</p>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
             {SEG_CQ500.source}. Its masks mark hemorrhage without subtypes, so every model&apos;s five-class
@@ -59,14 +58,8 @@ export function ExternalSection() {
 
         <ol className="overflow-hidden rounded-lg border border-border bg-surface">
           {EXTERNAL_STATUS.map((entry, i) => (
-            <motion.li
-              key={entry.id}
-              initial={{ opacity: 0, x: 12 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true, margin: "-40px" }}
-              transition={{ duration: 0.3, delay: i * 0.06 }}
-              className="flex gap-4 border-b border-border px-4 py-4 last:border-b-0"
-            >
+            <Reveal key={entry.id} delay={i * 40}>
+            <li className="flex gap-4 border-b border-border px-4 py-4 last:border-b-0">
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-3">
                   <p className="text-sm font-semibold">{publishedModel(entry.id)?.name ?? entry.id}</p>
@@ -75,14 +68,15 @@ export function ExternalSection() {
                 <p className="mt-1 text-sm text-muted-foreground">{entry.note}</p>
                 {entry.binaryDice ? (
                   <p className="mt-2 text-sm tabular">
-                    Binary Dice mean <span className="font-semibold">{entry.binaryDice.mean.toFixed(3)}</span> (95% CI{" "}
-                    {entry.binaryDice.ciLow.toFixed(3)}–{entry.binaryDice.ciHigh.toFixed(3)}), median{" "}
-                    {entry.binaryDice.median.toFixed(3)}
+                    Binary Dice mean <span className="font-semibold">{formatScore(entry.binaryDice.mean)}</span> (95% CI{" "}
+                    {formatScore(entry.binaryDice.ciLow)}–{formatScore(entry.binaryDice.ciHigh)}), median{" "}
+                    {formatScore(entry.binaryDice.median)}
                     <span className="block text-xs text-muted-foreground">{SEG_CQ500.cohortLabel}</span>
                   </p>
                 ) : null}
               </div>
-            </motion.li>
+            </li>
+            </Reveal>
           ))}
         </ol>
       </div>

@@ -287,8 +287,8 @@ Locked-test metric unless noted. Macro Dice, classes 1–5, n = 29.
 
 | Model | Role | Dice | IoU | Volume error | Typical wait (CPU) |
 |---|---|---|---|---|---|
-| MONAI | Fast interactive demo | 0.257 locked test | 0.163 | 19.5 mL | ~20 s |
-| nnU-Net | V1 3D comparator | 0.455 locked test | 0.313 | **14.3 mL** | ~5+ min |
+| MONAI | Fast interactive demo | 0.257 locked test | not in registry | 19.5 mL | ~20 s |
+| nnU-Net | V1 3D comparator | 0.455 locked test | not in registry | **14.3 mL** | ~5+ min |
 | nnU-Net Ensemble | Two folds averaged | **0.489** | **0.343** | 18.5 mL | ~2× nnU-Net |
 | SSL | Semi-supervised learning | **0.471** displayed | — | — | ~5+ min |
 

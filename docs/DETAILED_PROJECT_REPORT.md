@@ -268,8 +268,8 @@ IoU and volume error **not scored** for this experiment in the registry.
 
 | Model | Dice | IoU | Volume error | CPU wait |
 |---|---|---|---|---|
-| MONAI | 0.257 | 0.163 | 19.5 mL | ~20 s |
-| nnU-Net | 0.455 | 0.313 | **14.3 mL** | ~5+ min |
+| MONAI | 0.257 | not in registry | 19.5 mL | ~20 s |
+| nnU-Net | 0.455 | not in registry | **14.3 mL** | ~5+ min |
 | Ensemble | **0.489** | **0.343** | 18.5 mL | ~2× nnU-Net |
 | SSL | 0.471 *display* / **0.402 locked** | — | — | ~5+ min |
 

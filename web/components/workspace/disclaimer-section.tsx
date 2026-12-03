@@ -11,7 +11,7 @@ export function DisclaimerSection() {
   return (
     <footer id="disclaimer" className="border-t-4 border-disclaimer-border bg-disclaimer text-disclaimer-foreground">
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-        <h2 className="text-2xl">Research disclaimer</h2>
+        <h2 className="text-2xl">Research Disclaimer</h2>
         <p className="prose-measure mt-3 leading-relaxed">{RESEARCH_DISCLAIMER}</p>
         <dl className="mt-8 grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
           {POINTS.map(([term, detail]) => (

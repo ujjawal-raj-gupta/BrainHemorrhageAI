@@ -1,5 +1,5 @@
-import { WorkspacePage } from "@/features/workspace/workspace-page";
+import { HomePage } from "@/components/site/home-page";
 
-export default function HomePage() {
-  return <WorkspacePage />;
+export default function Page() {
+  return <HomePage />;
 }

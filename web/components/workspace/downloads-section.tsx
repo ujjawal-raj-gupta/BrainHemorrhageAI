@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { motion } from "framer-motion";
 import { Download, FileText, Loader2 } from "lucide-react";
+
+import { Reveal } from "@/components/motion/reveal";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -66,17 +67,12 @@ export function DownloadsSection() {
   return (
     <section id="downloads" className="scroll-mt-28 border-t border-border">
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          className="flex flex-col gap-5 rounded-xl border border-border bg-surface p-5 sm:flex-row sm:items-center sm:p-6"
-        >
+        <Reveal className="flex flex-col gap-5 rounded-xl border border-border bg-surface p-5 sm:flex-row sm:items-center sm:p-6">
           <div className="flex size-11 shrink-0 items-center justify-center rounded-md bg-primary-subtle text-primary">
-            <FileText className="size-5" />
+            <FileText className="size-5" aria-hidden />
           </div>
           <div className="min-w-0 flex-1">
-            <h2 className="font-sans text-base font-semibold tracking-normal">Download the report</h2>
+            <h2 className="font-sans text-base font-semibold tracking-normal">Download the Report</h2>
             <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
               One HTML file with the CT preview, each model&apos;s overlay, volumes, timings, and the research
               disclaimer.
@@ -91,14 +87,14 @@ export function DownloadsSection() {
                 onClick={handleDownload}
               >
                 {busy ? (
-                  <Loader2 className="size-4 animate-spin" />
+                  <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />
                 ) : (
-                  <Download className="size-4" />
+                  <Download className="size-4" aria-hidden />
                 )}
-                {busy ? "Preparing…" : "Download full report"}
+                {busy ? "Preparing…" : "Download Full Report"}
               </Button>
           </div>
-        </motion.div>
+        </Reveal>
       </div>
     </section>
   );

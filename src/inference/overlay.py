@@ -47,6 +47,26 @@ def _label_colormap() -> mcolors.ListedColormap:
     return mcolors.ListedColormap(colors)
 
 
+def _label_rgb(label_slice: np.ndarray) -> np.ndarray:
+    """RGB label map in display orientation. Class 0 is opaque black."""
+    shown = np.transpose(label_slice, (1, 0))
+    rgb = np.zeros((shown.shape[0], shown.shape[1], 3), dtype=np.float32)
+    for label, hex_color in LABEL_COLORS.items():
+        rgb[shown == label] = [int(hex_color[i : i + 2], 16) / 255.0 for i in (1, 3, 5)]
+    return rgb
+
+
+def _show_mask_on_black(ax: plt.Axes, label_slice: np.ndarray) -> None:
+    ax.set_facecolor("#000000")
+    ax.imshow(_label_rgb(label_slice), origin="lower", interpolation="nearest")
+    ax.set_xticks([])
+    ax.set_yticks([])
+    for spine in ax.spines.values():
+        spine.set_visible(False)
+    ax.patch.set_visible(True)
+    ax.patch.set_facecolor("#000000")
+
+
 def _masked_overlay(ax: plt.Axes, ct_slice: np.ndarray, label_slice: np.ndarray, alpha: float = 0.55) -> None:
     ax.imshow(ct_slice.T, cmap="gray", origin="lower")
     masked = np.ma.masked_where(label_slice == 0, label_slice)
@@ -148,9 +168,8 @@ def render_overlay_figures(
         axes[panel_index].axis("off")
         panel_index += 1
 
-    axes[panel_index].imshow(pred_slice.T, cmap=_label_colormap(), origin="lower", vmin=0, vmax=5)
+    _show_mask_on_black(axes[panel_index], pred_slice)
     axes[panel_index].set_title("Multi-class Overlay")
-    axes[panel_index].axis("off")
 
     fig.suptitle(f"Largest hemorrhage slice (axial index {largest_slice})")
     legend = _legend_handles(labels_present)

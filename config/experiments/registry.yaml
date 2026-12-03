@@ -17,6 +17,10 @@ experiments:
       best_checkpoint_epoch: 24
       early_stop_epoch: 34
       mean_study_confidence: 0.8107
+      test_mean_iou_classes_1_5: null
+      test_mean_iou_note: "A README table once printed 0.163. No evaluation artifact in this checkout supports that IoU. It is not a registry score."
+      per_class_dice: null
+      per_class_dice_note: "EDH Dice is stored only as the approximate limitation 0.011. SDH, SAH, IPH, and IVH were not stored."
       evaluation_report: README.md
     publication_status: locked_baseline
 
@@ -36,6 +40,10 @@ experiments:
       best_ema_after_epoch: 184
       mean_study_confidence: 0.9936
       mean_inference_seconds_cpu: 327.64
+      test_mean_iou_classes_1_5: null
+      test_mean_iou_note: "A README table once printed 0.313. No evaluation artifact in this checkout supports that IoU. It is not a registry score."
+      per_class_dice: null
+      per_class_dice_note: "EDH Dice is stored only as the approximate limitation 0.207. SDH, SAH, IPH, and IVH were not stored."
       evaluation_report: README.md
     publication_status: locked_comparator
 
@@ -52,6 +60,8 @@ experiments:
       test_mean_iou_classes_1_5: 0.342806
       test_volume_error_mean_ml: 18.5048
       test_volume_error_median_ml: 4.4590
+      per_class_dice: null
+      per_class_dice_note: "EDH Dice was not stored for the ensemble. Do not copy another model's EDH score into this row."
       test_macro_dice_note: "2-fold softmax ensemble (use_folds=0,1) on locked n=29. Best single fold remains fold1 epoch 511 = 0.496525."
       fold0_epoch510_locked_test_macro_dice: 0.480201
       fold1_epoch511_locked_test_macro_dice: 0.496525

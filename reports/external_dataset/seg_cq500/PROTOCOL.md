@@ -138,9 +138,17 @@ have stored internal MONAI predictions
 (`reports/evaluation/monai_label192_preds/prediction_masks/`). The fresh
 binary Dice must match the binary collapse of the stored prediction against
 the BHSD five-class reference to within 1e-6 on every case. If it doesn't,
-external scoring stops. No stored nnU-Net masks exist, so nnU-Net parity is
-checked against `reports/research/demo_cohort/harvested_nnunet_scores.csv`
-where a case is present there.
+external scoring stops.
+
+nnU-Net parity is wrapper parity (amended 2026-12-01, see change log). The
+scorer predicts the demo case `EDH_2` through its full chain (API backend,
+label loading, affine, nearest-neighbour resampling) and the same image is
+predicted by a separately constructed `nnUNetPredictor` with the backend's
+model folder and settings. Every label voxel must match and the output affine
+must match the input to within 1e-4. This shows the scorer reproduces
+nnU-Net's own output. It does not show equivalence with the locked BHSD run:
+no per-case locked outputs exist and that run's mirroring setting is
+unrecorded. Results from nnU-Net models carry that caveat.
 
 ## Comparison to the Seg-CQ500 paper
 
@@ -159,3 +167,10 @@ cross-validation, not external performance.
   8 cases. Mapping through those headers would misplace the reference by
   up to 78 voxels. Only the MONAI parity gate on BHSD had been run when
   this change was made; it does not touch Seg-CQ500.
+- 2026-12-01, before any nnU-Net Seg-CQ500 score, by decision of the
+  project owner: nnU-Net parity changed from the harvested demo-cohort
+  scores to wrapper parity. Reason: the harvested "EDH_2" row was computed
+  from the `EDH_02` staging prediction, a different scan
+  (`parity/NNUNET_PARITY_FINDING.md`), and no other per-case nnU-Net
+  reference exists. The weaker gate is stated on every parity row and must
+  be stated wherever nnU-Net Seg-CQ500 results are reported.

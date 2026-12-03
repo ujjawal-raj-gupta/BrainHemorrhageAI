@@ -34,6 +34,9 @@ export type ModelResult = {
   processingSeconds: number;
   hemorrhageDetected?: boolean;
   subtypeVolumes: SubtypeVolume[];
+  narrative?: string | null;
+  limitations?: string[];
+  severityStatus?: string | null;
   overlaySrc: string;
   overlay3dSrc?: string | null;
   originalSrc?: string | null;

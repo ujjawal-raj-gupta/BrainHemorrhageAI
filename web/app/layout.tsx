@@ -1,25 +1,44 @@
-import type { Metadata } from "next";
-import { Public_Sans, Source_Serif_4 } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Caveat, IBM_Plex_Mono, Instrument_Serif, Manrope } from "next/font/google";
 
-import { WorkspaceChrome } from "@/components/chrome/workspace-chrome";
 import { AppProviders } from "@/components/providers/app-providers";
+import { SiteFrame } from "@/components/site/frame";
 import { APP_NAME, APP_TAGLINE } from "@/lib/constants";
 
 import "./globals.css";
+import "@/components/site/blueprint.css";
 
-const publicSans = Public_Sans({
+const sans = Manrope({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-public-sans",
+  weight: ["400", "500"],
+  variable: "--font-sans-brand",
   display: "swap",
 });
 
-const sourceSerif = Source_Serif_4({
+const mono = IBM_Plex_Mono({
   subsets: ["latin"],
-  weight: ["500", "600"],
-  variable: "--font-source-serif",
+  weight: "400",
+  variable: "--font-mono-brand",
   display: "swap",
 });
+
+const serif = Instrument_Serif({
+  subsets: ["latin"],
+  weight: "400",
+  variable: "--font-instrument",
+  display: "swap",
+});
+
+const script = Caveat({
+  subsets: ["latin"],
+  weight: "400",
+  variable: "--font-script",
+  display: "swap",
+});
+
+export const viewport: Viewport = {
+  themeColor: "#F5F6F3",
+};
 
 export const metadata: Metadata = {
   title: {
@@ -35,17 +54,15 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${publicSans.variable} ${sourceSerif.variable}`} suppressHydrationWarning>
-      <body className="font-sans antialiased">
-        <a
-          href="#main-content"
-          className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground"
-        >
+    <html lang="en" className={`${sans.variable} ${mono.variable} ${serif.variable} ${script.variable}`} suppressHydrationWarning>
+      <body>
+        <a href="#main-content" className="bp-skip">
           Skip to content
         </a>
         <AppProviders>
-          <WorkspaceChrome />
-          <main id="main-content">{children}</main>
+          <SiteFrame>
+            <main id="main-content">{children}</main>
+          </SiteFrame>
         </AppProviders>
       </body>
     </html>

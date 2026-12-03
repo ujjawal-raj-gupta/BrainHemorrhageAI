@@ -1,7 +1,10 @@
 "use client";
 
+import { animated } from "@react-spring/web";
 import { Play } from "lucide-react";
 import { useCallback, useEffect, useRef } from "react";
+
+import { usePressSpring } from "@/components/motion/reveal";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -66,6 +69,18 @@ export function AnalyzeSection() {
     },
     [clearTick],
   );
+
+  useEffect(() => {
+    if (phase !== "running") return;
+    const onLeave = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onLeave);
+    return () => window.removeEventListener("beforeunload", onLeave);
+  }, [phase]);
+
+  const press = usePressSpring();
 
   const modelIds = modelIdForMode(mode, comparePreset);
   const expected = expectedTotal(modelIds);
@@ -173,10 +188,22 @@ export function AnalyzeSection() {
     <div>
       <StepHeading step={3} title="Run" done={phase === "complete"} />
       <div className="rounded-lg border border-border bg-surface px-4 py-4">
-        <Button type="button" size="lg" className="w-full" disabled={!file || running} onClick={run} aria-busy={running}>
-          <Play className="fill-current" />
-          {running ? "Running…" : label}
-        </Button>
+        <animated.div style={press.style} className="w-full">
+          <Button
+            type="button"
+            size="lg"
+            className="w-full"
+            disabled={!file || running}
+            onClick={run}
+            aria-busy={running}
+            onPointerDown={press.onPointerDown}
+            onPointerUp={press.onPointerUp}
+            onPointerLeave={press.onPointerLeave}
+          >
+            <Play className="fill-current" aria-hidden />
+            {running ? "Running…" : label}
+          </Button>
+        </animated.div>
         <p className="mt-2.5 text-xs leading-relaxed text-muted-foreground">
           {!file
             ? "Choose a CT volume first."

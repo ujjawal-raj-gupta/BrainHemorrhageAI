@@ -12,7 +12,7 @@ export function StepHeading({ step, title, done }: { step: number; title: string
         )}
         aria-hidden
       >
-        {done ? <Check className="size-3.5" /> : step}
+        {done ? <Check className="size-3.5" aria-hidden /> : step}
       </span>
       {title}
     </h3>

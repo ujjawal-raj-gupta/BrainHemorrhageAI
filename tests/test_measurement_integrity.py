@@ -270,3 +270,11 @@ def test_registry_values_survive_the_locked_table() -> None:
     ssl = by_id["nnunet_dataset502_semi"]["metrics"]
     assert ssl["best_val_ema_pseudo_dice"] == SSL_EMA
     assert ssl["test_macro_dice"] != SSL_EMA
+    model_registry = yaml.safe_load(
+        (REGISTRY.parent.parent / "models" / "registry.yaml").read_text(encoding="utf-8")
+    )
+    ssl_card = next(row for row in model_registry["models"] if row["model_id"] == "nnunet_dataset502_semi")
+    assert ssl_card["macro_dice"] == ssl["test_macro_dice"]
+    assert ssl_card["training_ema_pseudo_dice"] == SSL_EMA
+    ssl_row = next(row for row in table["rows"] if row["experiment_id"] == "nnunet_dataset502_semi")
+    assert ssl_row["displayed_or_ui_dice"] == ssl["test_macro_dice"]

@@ -104,6 +104,9 @@ export function mapPredictToResult(response: PredictResponse): ModelResult {
     processingSeconds,
     hemorrhageDetected: response.clinical.hemorrhage_detected,
     subtypeVolumes,
+    narrative: response.clinical.summary?.narrative ?? null,
+    limitations: response.clinical.limitations ?? [],
+    severityStatus: response.clinical.severity_status ?? null,
     overlaySrc: "",
     overlay3dSrc: null,
   };

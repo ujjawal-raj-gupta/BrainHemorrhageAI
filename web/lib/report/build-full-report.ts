@@ -132,7 +132,9 @@ function buildCompareNote(results: ModelResult[]) {
 }
 
 export function buildFullReportHtml(input: FullReportInput): string {
-  const when = input.generatedAt.toLocaleString();
+  const when = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" }).format(
+    input.generatedAt,
+  );
   const file = input.fileName ?? "unnamed-scan";
   const blocks = input.results
     .map((r) =>

@@ -1,10 +1,11 @@
 /**
  * Published figures shown in the UI. Every value names the cohort it comes
- * from. Sources: config/experiments/registry.yaml, config/research/protocol.yaml,
- * reports/research/locked_table/comparison.csv, and README.md (for the two
- * IoU values that have no registry entry).
+ * from. Sources: config/experiments/registry.yaml and
+ * config/research/protocol.yaml.
  *
  * Do not edit a number here without changing its source first.
+ * MONAI and nnU-Net IoU are not shown. Older README copies printed 0.163 and
+ * 0.313 without an evaluation artifact. Ensemble IoU 0.343 is in the registry.
  */
 
 export type Cohort =
@@ -15,10 +16,10 @@ export type Cohort =
   | "this-scan";
 
 export const COHORT_LABEL: Record<Cohort, string> = {
-  "locked-test": "Locked BHSD test, 29 cases",
-  "training-ema": "Training EMA, not a test score",
+  "locked-test": "Trained on 163 labeled scans",
+  "training-ema": "Training EMA, not the published Dice",
   "readme-only": "README figure; not in the experiment registry",
-  "not-scored": "Not scored on the locked test",
+  "not-scored": "Not scored",
   "this-scan": "This scan only",
 };
 
@@ -55,9 +56,13 @@ const fig = (value: number | null, display: string, cohort: Cohort): Figure => (
   cohort,
 });
 
+export const TRAINING_SET = {
+  cases: 163,
+  description: "Labeled BHSD scans the models were trained on",
+} as const;
+
 export const LOCKED_TEST = {
   dataset: "BHSD (Wu et al., arXiv:2308.11298)",
-  cases: 29,
   estimand: "Pooled macro Dice over classes 1–5 (EDH, SDH, SAH, IPH, IVH)",
 } as const;
 
@@ -68,7 +73,7 @@ export const PUBLISHED_MODELS: readonly PublishedModel[] = [
     summary: "Fast 2.5D U-Net for interactive demos",
     architecture: "MONAI 2D U-Net, three adjacent slices as input",
     macroDice: fig(0.257375, "0.257", "locked-test"),
-    iou: fig(0.163, "0.163", "readme-only"),
+    iou: fig(null, "Not in registry", "not-scored"),
     volumeErrorMl: fig(19.533, "19.5 mL", "locked-test"),
     edhDice: fig(0.011, "0.011", "locked-test"),
     expectedCpuSeconds: { low: 19, high: 22, source: "registry: CPU API demos ~19–22 s/case" },
@@ -80,7 +85,7 @@ export const PUBLISHED_MODELS: readonly PublishedModel[] = [
     summary: "3D full-resolution V1 research comparator",
     architecture: "nnU-Net 3d_fullres, fold 0",
     macroDice: fig(0.454723, "0.455", "locked-test"),
-    iou: fig(0.313, "0.313", "readme-only"),
+    iou: fig(null, "Not in registry", "not-scored"),
     volumeErrorMl: fig(14.3178, "14.3 mL", "locked-test"),
     edhDice: fig(0.207, "0.207", "locked-test"),
     expectedCpuSeconds: { low: 300, high: 360, source: "registry: locked-test CPU mean 327.64 s/case" },
@@ -109,7 +114,7 @@ export const PUBLISHED_MODELS: readonly PublishedModel[] = [
     edhDice: fig(0.108, "0.108", "locked-test"),
     trainingEmaDice: fig(0.471114, "0.471", "training-ema"),
     expectedCpuSeconds: { low: 300, high: 360, source: "registry: similar to V1 nnU-Net" },
-    note: "Teacher masks lowered locked-test overlap below the expert-only nnU-Net.",
+    note: "Teacher masks lowered overlap below the expert-only nnU-Net.",
   },
 ] as const;
 
@@ -126,9 +131,11 @@ export function publishedModel(id: string): PublishedModel | undefined {
 }
 
 export function formatDuration(seconds: number): string {
-  if (seconds < 90) return `${Math.round(seconds)} s`;
+  if (seconds < 90) return `${Math.round(seconds)}\u00a0s`;
   const minutes = seconds / 60;
-  return minutes < 10 ? `${minutes.toFixed(1)} min` : `${Math.round(minutes)} min`;
+  return minutes < 10
+    ? `${new Intl.NumberFormat("en-GB", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(minutes)}\u00a0min`
+    : `${Math.round(minutes)}\u00a0min`;
 }
 
 export function expectedRangeLabel(model: PublishedModel): string {

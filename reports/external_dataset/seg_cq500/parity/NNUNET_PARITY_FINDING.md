@@ -1,6 +1,11 @@
-# nnU-Net parity gate: blocked, reference invalid
+# nnU-Net parity gate: original reference invalid
 
-Date: 2026-12-01. Status: **blocked**. No nnU-Net model has been scored on Seg-CQ500.
+Date: 2026-12-01. Original status: blocked. Resolution, same day, by the project
+owner: use wrapper parity (scorer chain vs a direct `nnUNetPredictor` call with the
+same model folder and settings), labelled as not proving equivalence with the
+locked run. See the change log in `../PROTOCOL.md`. The collector bug below was
+fixed in `src/research/demo_study.py`; the existing demo-cohort report was not
+regenerated.
 
 ## What ran
 

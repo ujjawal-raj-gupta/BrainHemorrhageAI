@@ -8,10 +8,11 @@ Updated: 2026-11-28
 | Asset | Path | Status |
 |---|---|---|
 | BHSD labeled 192 | `data/raw/label_192/{images,ground truths}/` | **192/192 paired** |
+| Split manifest | `data/metadata/splits.csv` | **Present.** 134 train / 29 validation / 29 test. SHA-256 `6e79c4a9408fd4a35fba847a38f29d394836f9e3269f8078b0bfc8b0a7355fa0`. nnU-Net `nnunet_splits_final.json` uses the same 134/29 and contains none of the 29 test ids |
 | BHSD unlabeled | `data/raw/unlabeled/unlabel_2000/` | **1980** (562 anybleed + 1418 nobleed) |
 | Seg-CQ500 | `data/raw/seg_cq500/` | **51** (binary ICH only; not primary) |
 | Model checkpoints | `checkpoints/` | MONAI + nnU-Net fold0 + Ensemble + SSL present |
-| `splits.csv` | `data/metadata/splits.csv` | **MISSING — hard blocker** |
+| `splits.csv` | `data/metadata/splits.csv` | **Present.** See the row above. Do not invent a second test list |
 | Dataset502 teacher masks | `data/raw/unlabeled/teacher_masks` or nnU-Net `labelsTr` | **MISSING — SSL-QC blocker** |
 | Locked-test prediction masks | `reports/evaluation/*/prediction_masks` | **MISSING — EDH taxonomy blocker** |
 
@@ -19,7 +20,7 @@ Updated: 2026-11-28
 
 | Stage | Result | Notes |
 |---|---|---|
-| 0 Freeze | **blocked** | Cannot hash / freeze locked 29 without `splits.csv`. Do not invent the file. |
+| 0 Freeze | **ok** | `splits.csv` is present. SHA-256 `6e79c4a9408fd4a35fba847a38f29d394836f9e3269f8078b0bfc8b0a7355fa0`. Counts 134/29/29. The nnU-Net fold contains none of the 29 test ids |
 | Smoke | **ok** | `reports/research/smoke/summary.json` |
 | 1 SSL-QC | **blocked** | Teacher masks missing. Locked SSL claim stays registry 0.402 vs 0.455/0.489. |
 | 2 EDH taxonomy | **blocked** | Needs scored prediction masks + preferably locked-29 list from splits. |

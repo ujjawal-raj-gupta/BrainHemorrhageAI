@@ -1,5 +1,7 @@
 "use client";
 
+import { Suspense } from "react";
+
 import { AnalyzeSection } from "@/components/workspace/analyze-section";
 import { ClinicalSummarySection } from "@/components/workspace/clinical-summary-section";
 import { DisclaimerSection } from "@/components/workspace/disclaimer-section";
@@ -12,15 +14,19 @@ import { ProgressSection } from "@/components/workspace/progress-section";
 import { PublishedSection } from "@/components/workspace/published-section";
 import { ResultsSection } from "@/components/workspace/results-section";
 import { UploadSection } from "@/components/workspace/upload-section";
+import { WorkspaceQuerySync } from "@/features/workspace/query-sync";
 
 export function WorkspacePage() {
   return (
     <div className="min-h-screen">
+      <Suspense fallback={null}>
+        <WorkspaceQuerySync />
+      </Suspense>
       <HeroSection />
 
-      <section id="analyze" className="scroll-mt-28">
-        <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-          <h2 className="text-3xl">Analyse a scan</h2>
+      <section id="analyze">
+        <div className="mx-auto max-w-5xl px-5 py-10 sm:px-8">
+          <h2 className="text-3xl">Analyse a Scan</h2>
           <p className="prose-measure mt-2 text-muted-foreground">
             The scan goes to the local API on this machine. Nothing is uploaded elsewhere.
           </p>
@@ -30,7 +36,7 @@ export function WorkspacePage() {
               <ModelSelectSection />
               <AnalyzeSection />
             </div>
-            <div className="lg:sticky lg:top-28 lg:self-start">
+            <div className="lg:sticky lg:top-6 lg:self-start">
               <ProgressSection />
             </div>
           </div>

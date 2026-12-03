@@ -20,7 +20,7 @@ export const SEG_CQ500 = {
   cases: 51,
   cohortLabel: "Seg-CQ500 external, 51 cases, all hemorrhage-positive",
   source: "CQ500 head CTs (Qure.ai) with binary hemorrhage masks from Karolinska (Spahr et al.)",
-  role: "Secondary generalization check. The locked BHSD result remains the main result.",
+  role: "Secondary generalization check. The BHSD result remains the main result.",
   protocol: "reports/external_dataset/seg_cq500/PROTOCOL.md",
 } as const;
 

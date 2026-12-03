@@ -43,7 +43,7 @@
     {
       "experiment_id": "nnunet_dataset502_semi",
       "locked_macro_dice": 0.401539,
-      "displayed_or_ui_dice": 0.471114,
+      "displayed_or_ui_dice": 0.401539,
       "locked_micro_dice": null,
       "mean_iou": null,
       "volume_mae_ml": null,

@@ -10,8 +10,8 @@
     "IPH": 4,
     "IVH": 5
   },
-  "numTraining": 29,
+  "numTraining": 963,
   "file_ending": ".nii.gz",
   "name": "BHSD_semi",
-  "description": "NEW run: 163 expert-labeled + teacher pseudo-labels on unlabeled CTs. Not the served nnunet_ssl_2fold 0.489 model."
+  "description": "Documented training pool: 163 expert-labeled scans (134 train + 29 validation in data/metadata/splits.csv) plus 800 teacher-labeled scans. numTraining 963 is that sum. The previous value 29 was the locked-test size written into the wrong field. labelsTr is not in this checkout, so 963 was not re-counted from files. This sidecar is not the served nnunet_ssl_2fold ensemble."
 }

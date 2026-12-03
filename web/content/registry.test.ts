@@ -30,7 +30,7 @@ describe("published registry figures", () => {
       nnunet_dataset502_semi: "0.402",
     });
     expect(PUBLISHED_MODELS.every((m) => m.macroDice.cohort === "locked-test")).toBe(true);
-    expect(LOCKED_TEST.cases).toBe(29);
+    expect(LOCKED_TEST.estimand).toContain("classes 1–5");
   });
 
   it("shows SSL as 0.402 and labels 0.471 only as the training EMA", () => {
@@ -42,9 +42,11 @@ describe("published registry figures", () => {
     for (const [, figure] of figures(ssl)) expect(figure.display).not.toContain("0.471");
   });
 
-  it("flags the two IoU values that have no registry entry", () => {
-    expect(publishedModel("monai_best30h")!.iou.cohort).toBe("readme-only");
-    expect(publishedModel("nnunet_fold0")!.iou.cohort).toBe("readme-only");
+  it("does not publish IoU values that have no registry entry", () => {
+    expect(publishedModel("monai_best30h")!.iou.cohort).toBe("not-scored");
+    expect(publishedModel("monai_best30h")!.iou.value).toBeNull();
+    expect(publishedModel("nnunet_fold0")!.iou.cohort).toBe("not-scored");
+    expect(publishedModel("nnunet_fold0")!.iou.value).toBeNull();
     expect(publishedModel("nnunet_ssl_2fold")!.iou.cohort).toBe("locked-test");
   });
 
