@@ -96,6 +96,31 @@ class PredictResponse(BaseModel):
     metadata: dict[str, Any] = Field(default_factory=dict)
 
 
+class JobStageResponse(BaseModel):
+    stage: str
+    label: str
+    started_at: float
+    ended_at: float | None = None
+    seconds: float
+
+
+class JobResponse(BaseModel):
+    job_id: str
+    model_id: str
+    scan_name: str
+    status: str
+    stage: str
+    stage_label: str
+    stages: list[JobStageResponse]
+    created_at: float
+    started_at: float | None = None
+    finished_at: float | None = None
+    elapsed_sec: float
+    queue_position: int = 0
+    error: str | None = None
+    result: PredictResponse | None = None
+
+
 class ReportResponse(BaseModel):
     prediction_id: str
     report_type: str
@@ -108,6 +133,8 @@ __all__ = [
     "ArtifactResponse",
     "ClinicalResponse",
     "HealthResponse",
+    "JobResponse",
+    "JobStageResponse",
     "ModelCapabilitiesResponse",
     "ModelResponse",
     "ModelsListResponse",

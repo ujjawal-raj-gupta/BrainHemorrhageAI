@@ -1,38 +1,30 @@
-"use client";
+import { APP_NAME, RESEARCH_DISCLAIMER } from "@/lib/constants";
 
-import { ShieldAlert } from "lucide-react";
+const POINTS = [
+  ["Research software", "An investigational platform for studying segmentation models."],
+  ["Not for clinical use", "Do not use outputs in patient-care workflows."],
+  ["No diagnosis", "The models do not replace interpretation by a qualified clinician."],
+  ["No treatment advice", "Never change therapy based on these results."],
+] as const;
 
 export function DisclaimerSection() {
   return (
-    <section id="disclaimer" className="scroll-mt-20 px-4 py-10 pb-20 sm:px-6">
-      <div className="mx-auto max-w-3xl">
-        <div className="glass-strong rounded-3xl border border-disclaimer-border/50 p-8 sm:p-10">
-          <div className="mb-5 flex size-12 items-center justify-center rounded-2xl bg-disclaimer text-disclaimer-foreground">
-            <ShieldAlert className="size-6" />
-          </div>
-          <h2 className="text-2xl font-semibold tracking-tight">
-            Research Disclaimer
-          </h2>
-          <ul className="mt-6 space-y-3 text-base leading-relaxed text-muted-foreground">
-            <li>
-              <strong className="text-foreground">Research Software</strong> —
-              this application is an investigational demonstration platform.
-            </li>
-            <li>
-              <strong className="text-foreground">Not for Clinical Use</strong> —
-              do not use outputs in patient care workflows.
-            </li>
-            <li>
-              <strong className="text-foreground">No diagnosis</strong> — the AI
-              does not replace imaging interpretation by a qualified clinician.
-            </li>
-            <li>
-              <strong className="text-foreground">No treatment advice</strong> —
-              never adjust therapy based on these results.
-            </li>
-          </ul>
-        </div>
+    <footer id="disclaimer" className="border-t-4 border-disclaimer-border bg-disclaimer text-disclaimer-foreground">
+      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+        <h2 className="text-2xl">Research Disclaimer</h2>
+        <p className="prose-measure mt-3 leading-relaxed">{RESEARCH_DISCLAIMER}</p>
+        <dl className="mt-8 grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
+          {POINTS.map(([term, detail]) => (
+            <div key={term} className="border-t border-disclaimer-border/60 pt-3">
+              <dt className="font-semibold">{term}</dt>
+              <dd className="mt-1 text-sm leading-relaxed opacity-90">{detail}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="mt-10 text-xs opacity-80">
+          {APP_NAME}. BHSD data: Wu et al., arXiv:2308.11298. Seg-CQ500 masks: Spahr et al., CC BY-NC-SA.
+        </p>
       </div>
-    </section>
+    </footer>
   );
 }

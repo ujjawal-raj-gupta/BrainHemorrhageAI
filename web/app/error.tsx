@@ -19,8 +19,12 @@ export default function GlobalError({
   return (
     <PageContainer>
       <ErrorState
-        title="Something went wrong"
-        detail={error.message || "Unexpected application error."}
+        title="This Page Stopped"
+        detail={
+          error.message
+            ? `${error.message} Reload the page. If it happens again, return home and start the run over.`
+            : "Reload the page. If it happens again, return home and start the run over."
+        }
         onRetry={reset}
       />
     </PageContainer>

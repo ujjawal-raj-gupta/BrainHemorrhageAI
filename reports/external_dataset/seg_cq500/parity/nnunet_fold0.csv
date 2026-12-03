@@ -1,0 +1,2 @@
+model_id,case_id,reference,scope,use_mirroring,use_folds,label_voxels_differing,direct_affine_max_abs_diff,scorer_foreground_ml,direct_foreground_ml,pass,git_sha
+nnunet_fold0,EDH_2,"direct nnUNetPredictor.predict_from_files, same model folder and settings",wrapper parity only; not equivalence with the locked run (mirroring unrecorded),False,0,0,0.0,43.00992395656016,43.00992395656016,True,ea6d787a509c6578572122b8b3cae54acda59a11-dirty

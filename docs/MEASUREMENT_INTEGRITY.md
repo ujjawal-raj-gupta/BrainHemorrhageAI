@@ -9,7 +9,46 @@ This note records the safeguards added after the evaluation audit. It does not r
 | Ensemble `nnunet_ssl_2fold` | 0.488552 | Pooled test Dice, n=29 |
 | SSL `nnunet_dataset502_semi` | 0.401539 | Pooled test Dice, n=29 |
 
-SSL `0.471114` is `best_val_ema_pseudo_dice` (train EMA). It is not the locked-test score.
+SSL `0.471114` is `best_val_ema_pseudo_dice` (train EMA). It is not the locked-test score. The model card `macro_dice` field is 0.401539, the same value as `test_macro_dice`.
+
+## Intensity preprocessing
+
+These are two different pipelines. They are not a shared window.
+
+| Path | What the files show |
+| --- | --- |
+| MONAI | `config/preprocessing.yaml`: clip HU to [−40, 120], then `(x − 40) / 80`, on the native grid |
+| nnU-Net Dataset501 and Dataset502 | Plans field `normalization_schemes: CTNormalization`. Foreground HU minimum stored in both plans is −3024, outside [−40, 120] |
+
+Dataset501 fold 0 percentiles stored in `reports/external_dataset/seg_cq500/parity/_direct/nnunet_fold0/plans.json`: 0.5th percentile 14 HU, 99.5th percentile 89 HU, mean 47.8915, standard deviation 18.5893.
+
+Dataset502 percentiles in `config/models/nnunet_dataset502_semi/plans.json`: 0.5th percentile 15 HU, 99.5th percentile 92 HU, mean 54.2377, standard deviation 142.3283.
+
+## Split manifest
+
+`data/metadata/splits.csv` is present. SHA-256 `6e79c4a9408fd4a35fba847a38f29d394836f9e3269f8078b0bfc8b0a7355fa0`. Counts: 134 train, 29 validation, 29 test (192). `nnunet_splits_final.json` train and validation match those ids. The 29 test ids appear in neither nnU-Net list.
+
+`split_config.json` records seed 42 and iterative multi-label stratification, generated 2026-07-05. The 163 figure used elsewhere is train plus validation, not a single training fold.
+
+## IoU
+
+Ensemble mean IoU 0.342806 is in `config/experiments/registry.yaml`. MONAI 0.163 and nnU-Net 0.313 were printed in README without an evaluation file. They are withdrawn from the comparison table. The registry fields `test_mean_iou_classes_1_5` for those two models are null.
+
+## Class-wise Dice
+
+Only SSL has a five-class row in the experiment registry: EDH 0.108, SDH 0.712, SAH 0.520, IPH 0.395, IVH 0.273. MONAI and nnU-Net have an approximate EDH figure only (0.011 and 0.207). Ensemble EDH was not stored. No complete four-model class table exists, and prediction masks for the locked test are still absent, so the table cannot be computed here.
+
+## Seg-CQ500
+
+No model has a finished external score. `web/content/external.ts` keeps `binaryDice` null. A partial MONAI file, `reports/external_dataset/seg_cq500/monai_best30h/per_case.csv`, has 8 scored cases of 51. That partial file is not an external result.
+
+## Dataset502 training count
+
+`config/models/nnunet_dataset502_semi/dataset.json` `numTraining` is 963: the documented 163 expert scans plus 800 teacher scans. The previous value 29 was the test-set size. `labelsTr` is not on disk, so 963 is the documented sum, not a file recount.
+
+## Authors
+
+Department, corresponding author, and contribution statements are not in the repository. They have to be supplied by the team. They are not inferred from email addresses.
 
 ## Two Dice estimands
 

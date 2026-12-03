@@ -2,4 +2,4 @@ experiment_id,locked_macro_dice,displayed_or_ui_dice,volume_mae_ml,edh_dice,mean
 experiment_best30h,0.257375,0.257375,19.533,,,False
 nnunet_dataset501_fold0,0.454723,0.454723,14.3178,,,False
 nnunet_ssl_2fold,0.488552,0.488552,18.5048,,0.342806,False
-nnunet_dataset502_semi,0.401539,0.471114,,0.108,,False
+nnunet_dataset502_semi,0.401539,0.401539,,0.108,,False

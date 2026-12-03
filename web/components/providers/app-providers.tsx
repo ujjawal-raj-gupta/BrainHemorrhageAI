@@ -5,6 +5,8 @@ import { ThemeProvider } from "next-themes";
 import { useState } from "react";
 import { Toaster } from "sonner";
 
+import { ReducedMotion } from "@/components/motion/reduced-motion";
+import { ThemeColor } from "@/components/motion/theme-color";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
 export function AppProviders({ children }: { children: React.ReactNode }) {
@@ -20,8 +22,10 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false} disableTransitionOnChange>
+    <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false} disableTransitionOnChange>
       <QueryClientProvider client={queryClient}>
+        <ReducedMotion />
+        <ThemeColor />
         <TooltipProvider delayDuration={200}>{children}</TooltipProvider>
         <Toaster
           position="top-right"

@@ -1,7 +1,8 @@
 "use client";
 
-import { motion } from "framer-motion";
 import { Inbox } from "lucide-react";
+
+import { Reveal } from "@/components/motion/reveal";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -20,9 +21,7 @@ export function EmptyState({
   className?: string;
 }) {
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
+    <Reveal
       className={cn(
         "flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-surface px-6 py-12 text-center",
         className,
@@ -40,6 +39,6 @@ export function EmptyState({
           {actionLabel}
         </Button>
       ) : null}
-    </motion.div>
+    </Reveal>
   );
 }

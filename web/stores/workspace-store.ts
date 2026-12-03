@@ -14,14 +14,6 @@ export type RunPhase =
   | "complete"
   | "error";
 
-export type TimelineStepId =
-  | "upload"
-  | "preprocessing"
-  | "segmentation"
-  | "volume"
-  | "clinical"
-  | "completed";
-
 export type SubtypeVolume = {
   code: string;
   fullName: string;
@@ -42,9 +34,25 @@ export type ModelResult = {
   processingSeconds: number;
   hemorrhageDetected?: boolean;
   subtypeVolumes: SubtypeVolume[];
+  narrative?: string | null;
+  limitations?: string[];
+  severityStatus?: string | null;
   overlaySrc: string;
   overlay3dSrc?: string | null;
   originalSrc?: string | null;
+};
+
+export type RunStage = { stage: string; label: string; seconds: number; done: boolean };
+
+export type ModelRun = {
+  modelId: string;
+  status: "waiting" | "running" | "done" | "failed";
+  stage: string | null;
+  stages: RunStage[];
+  elapsedSec: number;
+  /** False when the API has no job endpoint and cannot report stages. */
+  stagesReported: boolean;
+  error: string | null;
 };
 
 type WorkspaceState = {
@@ -54,33 +62,23 @@ type WorkspaceState = {
   mode: ModelMode;
   comparePreset: ComparePresetId;
   phase: RunPhase;
-  timelineStep: TimelineStepId;
   elapsedMs: number;
   errorMessage: string | null;
   results: ModelResult[];
   originalPreviewUrl: string | null;
-  progressLabel: string | null;
+  runs: ModelRun[];
+  setRuns: (runs: ModelRun[]) => void;
+  updateRun: (index: number, patch: Partial<ModelRun>) => void;
   setMode: (mode: ModelMode) => void;
   setComparePreset: (preset: ComparePresetId) => void;
   setFile: (file: File | null) => void;
   setPhase: (phase: RunPhase) => void;
-  setTimelineStep: (step: TimelineStepId) => void;
   setElapsedMs: (ms: number) => void;
   setError: (message: string | null) => void;
   setResults: (results: ModelResult[]) => void;
   clearResults: () => void;
   setOriginalPreviewUrl: (url: string | null) => void;
-  setProgressLabel: (label: string | null) => void;
 };
-
-export const TIMELINE_STEPS: { id: TimelineStepId; label: string }[] = [
-  { id: "upload", label: "Upload" },
-  { id: "preprocessing", label: "Preprocessing" },
-  { id: "segmentation", label: "Segmentation" },
-  { id: "volume", label: "Volume Analysis" },
-  { id: "clinical", label: "Clinical Summary" },
-  { id: "completed", label: "Completed" },
-];
 
 export const useWorkspaceStore = create<WorkspaceState>((set) => ({
   file: null,
@@ -89,12 +87,16 @@ export const useWorkspaceStore = create<WorkspaceState>((set) => ({
   mode: "monai",
   comparePreset: "all",
   phase: "idle",
-  timelineStep: "upload",
   elapsedMs: 0,
   errorMessage: null,
   results: [],
   originalPreviewUrl: null,
-  progressLabel: null,
+  runs: [],
+  setRuns: (runs) => set({ runs }),
+  updateRun: (index, patch) =>
+    set((state) => ({
+      runs: state.runs.map((run, i) => (i === index ? { ...run, ...patch } : run)),
+    })),
   setMode: (mode) => set({ mode }),
   setComparePreset: (comparePreset) => set({ comparePreset }),
   setFile: (file) =>
@@ -105,18 +107,15 @@ export const useWorkspaceStore = create<WorkspaceState>((set) => ({
       phase: file ? "ready" : "idle",
       results: [],
       errorMessage: null,
-      timelineStep: "upload",
       elapsedMs: 0,
       originalPreviewUrl: null,
-      progressLabel: null,
+      runs: [],
     }),
   setPhase: (phase) => set({ phase }),
-  setTimelineStep: (timelineStep) => set({ timelineStep }),
   setElapsedMs: (elapsedMs) => set({ elapsedMs }),
   setError: (errorMessage) =>
     set({ errorMessage, phase: errorMessage ? "error" : "idle" }),
   setResults: (results) => set({ results, phase: "complete" }),
   clearResults: () => set({ results: [] }),
   setOriginalPreviewUrl: (originalPreviewUrl) => set({ originalPreviewUrl }),
-  setProgressLabel: (progressLabel) => set({ progressLabel }),
 }));

@@ -34,8 +34,8 @@ First start downloads all four model weights if `checkpoints/` is empty (GitHub 
 
 | Model | What it is | Dice | IoU | Volume error |
 |---|---|---|---|---|
-| MONAI | Fast interactive demo | 0.257 locked test | 0.163 | 19.5 mL |
-| nnU-Net | V1 3D comparator | 0.455 locked test | 0.313 | **14.3 mL** |
+| MONAI | Fast interactive demo | 0.257 locked test | not in registry | 19.5 mL |
+| nnU-Net | V1 3D comparator | 0.455 locked test | not in registry | **14.3 mL** |
 | nnU-Net Ensemble | Two nnU-Net folds averaged | **0.489** | **0.343** | 18.5 mL |
 | SSL | Semi-supervised learning | **0.402** locked test | — | — |
 

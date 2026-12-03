@@ -1,189 +1,187 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { animated, useSpring } from "@react-spring/web";
+
+import { Reveal } from "@/components/motion/reveal";
 
 import { MetricInfo } from "@/components/ui/metric-info";
+import { COHORT_LABEL, publishedModel, SUBTYPES } from "@/content/registry";
 import { METRIC_TOOLTIPS } from "@/content/explainers";
 import { type ModelResult, useWorkspaceStore } from "@/stores/workspace-store";
+import { formatMl, formatPercent, formatSeconds } from "@/lib/format";
+import { restrained } from "@/lib/motion/physics";
 import { cn } from "@/lib/utils";
 
-function ResultCard({
-  result,
-  originalSrc,
-}: {
-  result: ModelResult;
-  originalSrc: string | null;
-}) {
+const COLOR_BY_CODE: Record<string, string> = Object.fromEntries(SUBTYPES.map((s) => [s.code, s.color]));
+
+function Panel({ title, children, className }: { title: string; children: React.ReactNode; className?: string }) {
   return (
-    <motion.article
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="glass-strong flex flex-col overflow-hidden rounded-3xl p-5 sm:p-6"
-    >
-      <div className="mb-4">
-        <p className="text-xs font-medium uppercase tracking-wider text-primary">
-          {result.displayName}
-        </p>
-        <h3 className="mt-1 text-xl font-semibold">{result.subtypeFull}</h3>
-        <p className="text-sm text-muted-foreground">
-          Primary finding (largest volume): {result.subtype}
-        </p>
+    <figure className={cn("overflow-hidden rounded-lg bg-film ring-1 ring-black/30", className)}>
+      <figcaption className="border-b border-white/10 px-3 py-2 text-xs text-film-foreground/80">{title}</figcaption>
+      {children}
+    </figure>
+  );
+}
+
+function VolumeSegment({ percent, color, delay }: { percent: number; color: string; delay: number }) {
+  const springs = useSpring({
+    from: { scale: 0 },
+    to: { scale: 1 },
+    delay,
+    config: restrained,
+  });
+  return (
+    <animated.div
+      className="h-full origin-left border-r border-surface last:border-r-0"
+      style={{
+        width: `${percent}%`,
+        backgroundColor: color,
+        transform: springs.scale.to((scale) => `scaleX(${scale})`),
+      }}
+    />
+  );
+}
+
+function VolumeBar({ result }: { result: ModelResult }) {
+  if (result.subtypeVolumes.length === 0) return null;
+  return (
+    <div>
+      <div className="flex h-3 overflow-hidden rounded-sm bg-surface-muted" role="img" aria-label="Predicted volume by subtype">
+        {result.subtypeVolumes.map((row, i) => (
+          <VolumeSegment
+            key={row.code}
+            percent={row.percent}
+            color={COLOR_BY_CODE[row.code] ?? "#888"}
+            delay={80 + i * 50}
+          />
+        ))}
       </div>
+      <table className="mt-3 w-full text-sm">
+        <thead>
+          <tr className="text-left text-xs text-muted-foreground">
+            <th className="py-1.5 font-medium">Subtype</th>
+            <th className="py-1.5 text-right font-medium">Volume</th>
+            <th className="py-1.5 text-right font-medium">Share</th>
+          </tr>
+        </thead>
+        <tbody className="tabular">
+          {result.subtypeVolumes.map((row) => (
+            <tr key={row.code} className="border-t border-border">
+              <td className="py-2">
+                <span className="inline-flex items-center gap-2">
+                  <span
+                    aria-hidden
+                    className="size-2.5 rounded-[2px] ring-1 ring-black/20"
+                    style={{ backgroundColor: COLOR_BY_CODE[row.code] ?? "#888" }}
+                  />
+                  <span className="font-medium">{row.code}</span>
+                  <span className="text-muted-foreground">{row.fullName}</span>
+                  {row.isPrimary ? <span className="text-xs text-primary">largest</span> : null}
+                </span>
+              </td>
+              <td className="py-2 text-right">{formatMl(row.volumeMl, 2)}</td>
+              <td className="py-2 text-right text-muted-foreground">{formatPercent(row.percent)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 
-      <div className="grid gap-3 lg:grid-cols-2">
-        <div className="overflow-hidden rounded-2xl border border-border/50 bg-[#020617]">
-          <p className="border-b border-border/40 px-3 py-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">
-            Original CT (your upload)
+function ResultCard({ result, originalSrc, index }: { result: ModelResult; originalSrc: string | null; index: number }) {
+  const published = publishedModel(result.modelId);
+  const ct = originalSrc || result.originalSrc;
+
+  return (
+    <Reveal delay={index * 40}>
+    <article className="rounded-xl border border-border bg-surface p-5 sm:p-6">
+      <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
+        <div>
+          <h3 className="text-xl">{result.displayName}</h3>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            {result.hemorrhageDetected === false || result.subtype === "None"
+              ? "No hemorrhage predicted on this scan."
+              : `Largest predicted subtype: ${result.subtypeFull}.`}
           </p>
-          <div className="flex min-h-[240px] items-center justify-center p-3">
-            {originalSrc || result.originalSrc ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={originalSrc || result.originalSrc || ""}
-                alt="Original CT axial slice"
-                className="max-h-[400px] w-full object-contain"
-              />
-            ) : (
-              <p className="text-sm text-muted-foreground">CT preview unavailable</p>
-            )}
-          </div>
         </div>
-
-        <div className="overflow-hidden rounded-2xl border border-border/50 bg-[#020617]">
-          <p className="border-b border-border/40 px-3 py-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">
-            Predicted segmentation (from API)
+        {published ? (
+          <p className="text-xs text-muted-foreground tabular sm:text-right">
+            Published macro Dice {published.macroDice.display}
+            <br />
+            {COHORT_LABEL[published.macroDice.cohort]}
           </p>
-          <div className="flex min-h-[240px] items-center justify-center overflow-auto bg-[#0b1220] p-3">
-            {result.overlaySrc ? (
+        ) : null}
+      </header>
+
+      <div className="mt-5 grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.2fr)]">
+        <Panel title="Your CT, axial slice at 55% depth">
+          <div className="flex aspect-square items-center justify-center">
+            {ct ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={result.overlaySrc}
-                alt={`${result.displayName} prediction overlay`}
-                className="h-auto w-full max-h-[480px] object-contain"
-                style={{ background: "#fff" }}
-              />
+              <img src={ct} alt="Uploaded CT, axial slice" width={512} height={512} className="size-full object-contain" />
             ) : (
-              <p className="px-4 text-center text-sm text-muted-foreground">
-                No overlay returned. Confirm the API finished this run.
+              <p className="px-6 text-center text-sm text-film-foreground/70">
+                This browser could not decode the volume for a preview. The model run is unaffected.
               </p>
             )}
           </div>
-          <p className="border-t border-border/40 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">
-            This figure is produced by the model pipeline: Original CT · Prediction
-            overlay · Class map on the hemorrhage slice.
-          </p>
-        </div>
+        </Panel>
+        <Panel title="Model output on the slice with the most predicted blood">
+          <div className="flex min-h-48 items-center justify-center bg-white">
+            {result.overlaySrc ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={result.overlaySrc} alt={`${result.displayName} prediction overlay`} width={768} height={512} className="h-auto w-full" />
+            ) : (
+              <p className="px-6 py-10 text-center text-sm text-neutral-600">
+                The API returned no overlay image for this run.
+              </p>
+            )}
+          </div>
+        </Panel>
       </div>
 
       {result.overlay3dSrc ? (
-        <div className="mt-3 overflow-hidden rounded-2xl border border-border/50 bg-[#020617]">
-          <p className="border-b border-border/40 px-3 py-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">
-            Orthogonal views + MIP
-          </p>
-          <div className="p-3">
+        <Panel title="Orthogonal views and maximum-intensity projection" className="mt-3">
+          <div className="bg-white p-2">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={result.overlay3dSrc}
-              alt={`${result.displayName} orthogonal overlays`}
-              className="max-h-[420px] w-full object-contain"
-            />
+            <img src={result.overlay3dSrc} alt={`${result.displayName} orthogonal views`} width={1200} height={420} className="max-h-[420px] w-full object-contain" />
           </div>
-        </div>
+        </Panel>
       ) : null}
 
-      <dl className="mt-5 grid grid-cols-2 gap-3 text-sm">
-        <div className="rounded-2xl bg-surface-muted/60 p-3">
-          <dt className="flex items-center gap-1 text-xs text-muted-foreground">
-            Total volume
-            <MetricInfo label="Volume" explanation={METRIC_TOOLTIPS.volume} />
-          </dt>
-          <dd className="mt-1 font-mono text-lg font-medium">
-            {result.volumeMl.toFixed(1)} mL
-          </dd>
-        </div>
-        <div className="rounded-2xl bg-surface-muted/60 p-3">
-          <dt className="flex items-center gap-1 text-xs text-muted-foreground">
-            Confidence
-            <MetricInfo
-              label="Confidence"
-              explanation={METRIC_TOOLTIPS.confidence}
-            />
-          </dt>
-          <dd className="mt-1 font-mono text-lg font-medium">
-            {result.confidence == null ? "Unavailable" : `${(result.confidence * 100).toFixed(0)}%`}
-          </dd>
-        </div>
-        <div className="rounded-2xl bg-surface-muted/60 p-3">
-          <dt className="flex items-center gap-1 text-xs text-muted-foreground">
-            Inference time
-            <MetricInfo
-              label="Inference time"
-              explanation={METRIC_TOOLTIPS.inference_time}
-            />
-          </dt>
-          <dd className="mt-1 font-mono text-base">
-            {result.inferenceSeconds.toFixed(1)} s
-          </dd>
-        </div>
-        <div className="rounded-2xl bg-surface-muted/60 p-3">
-          <dt className="flex items-center gap-1 text-xs text-muted-foreground">
-            Processing time
-            <MetricInfo
-              label="Processing time"
-              explanation={METRIC_TOOLTIPS.processing_time}
-            />
-          </dt>
-          <dd className="mt-1 font-mono text-base">
-            {result.processingSeconds.toFixed(1)} s
-          </dd>
-        </div>
-      </dl>
-
-      {result.subtypeVolumes.length > 0 ? (
-        <div className="mt-4 overflow-hidden rounded-2xl border border-border/50">
-          <div className="border-b border-border/40 bg-surface-muted/40 px-4 py-2.5">
-            <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-              All predicted subtypes (by volume)
-            </p>
-            <p className="mt-0.5 text-[11px] text-muted-foreground">
-              Primary = largest volume. Overlay colors: Red EDH · Yellow SDH · Cyan
-              SAH · Green IPH · Magenta IVH
-            </p>
+      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+        <dl className="grid grid-cols-2 content-start gap-x-4 gap-y-4 lg:grid-cols-1">
+          <div>
+            <dt className="flex items-center gap-1 text-xs text-muted-foreground">
+              Total predicted volume
+              <MetricInfo label="Volume" explanation={METRIC_TOOLTIPS.volume} />
+            </dt>
+            <dd className="mt-0.5 text-2xl font-semibold tabular">
+              {formatMl(result.volumeMl)}
+            </dd>
           </div>
-          <ul className="divide-y divide-border/40">
-            {result.subtypeVolumes.map((row) => (
-              <li
-                key={row.code}
-                className={cn(
-                  "flex items-center justify-between gap-3 px-4 py-3 text-sm",
-                  row.isPrimary && "bg-primary/10",
-                )}
-              >
-                <div className="min-w-0">
-                  <p className="font-medium">
-                    {row.code}
-                    {row.isPrimary ? (
-                      <span className="ml-2 rounded-full bg-primary/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary">
-                        Primary
-                      </span>
-                    ) : null}
-                  </p>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {row.fullName}
-                  </p>
-                </div>
-                <div className="shrink-0 text-right font-mono text-sm">
-                  <p>{row.volumeMl.toFixed(2)} mL</p>
-                  <p className="text-xs text-muted-foreground">
-                    {row.percent.toFixed(1)}%
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-    </motion.article>
+          <div>
+            <dt className="flex items-center gap-1 text-xs text-muted-foreground">
+              Model self-confidence
+              <MetricInfo label="Confidence" explanation={METRIC_TOOLTIPS.confidence} />
+            </dt>
+            <dd className="mt-0.5 text-base tabular">
+              {result.confidence == null ? "Not available for this model" : formatPercent(result.confidence * 100)}
+            </dd>
+          </div>
+          <div>
+            <dt className="flex items-center gap-1 text-xs text-muted-foreground">
+              Server time
+              <MetricInfo label="Processing time" explanation={METRIC_TOOLTIPS.processing_time} />
+            </dt>
+            <dd className="mt-0.5 text-base tabular">{formatSeconds(result.processingSeconds)}</dd>
+          </div>
+        </dl>
+        <VolumeBar result={result} />
+      </div>
+    </article>
+    </Reveal>
   );
 }
 
@@ -192,29 +190,19 @@ export function ResultsSection() {
   const results = useWorkspaceStore((s) => s.results);
   const originalPreviewUrl = useWorkspaceStore((s) => s.originalPreviewUrl);
 
-  if (phase !== "complete" || results.length === 0) return null;
+  if (results.length === 0 || (phase !== "complete" && phase !== "error")) return null;
 
   return (
-    <section id="results" className="scroll-mt-20 px-4 py-10 sm:px-6">
-      <div className="mx-auto max-w-5xl">
-        <h2 className="mb-2 text-center text-2xl font-semibold tracking-tight">
-          Prediction Results
-        </h2>
-        <p className="mb-8 text-center text-sm text-muted-foreground">
-          Live Original CT vs model prediction figures from the inference API.
+    <section id="results" className="scroll-mt-28 border-t border-border bg-background">
+      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+        <h2 className="text-3xl">Results for This Scan</h2>
+        <p className="prose-measure mt-2 text-muted-foreground">
+          Volumes and masks below describe this one scan. They are not accuracy figures; the published
+          Dice beside each model is the published figure. It is not a score of this scan.
         </p>
-        <div
-          className={cn(
-            "grid gap-6",
-            results.length > 1 ? "grid-cols-1" : "mx-auto max-w-4xl",
-          )}
-        >
-          {results.map((r) => (
-            <ResultCard
-              key={r.predictionId ?? r.modelId}
-              result={r}
-              originalSrc={originalPreviewUrl}
-            />
+        <div className="mt-8 grid gap-6">
+          {results.map((r, i) => (
+            <ResultCard key={r.predictionId ?? r.modelId} result={r} originalSrc={originalPreviewUrl} index={i} />
           ))}
         </div>
       </div>

@@ -1,138 +1,215 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
-import { Check } from "lucide-react";
+import { animated, useSpring, useTransition } from "@react-spring/web";
+import { Check, CircleAlert } from "lucide-react";
 
-import {
-  TIMELINE_STEPS,
-  useWorkspaceStore,
-  type TimelineStepId,
-} from "@/stores/workspace-store";
+import { StageSweep } from "@/components/motion/stage-sweep";
+
+import { formatDuration, publishedModel } from "@/content/registry";
+import { type ModelRun, useWorkspaceStore } from "@/stores/workspace-store";
+import { formatClock } from "@/lib/format";
+import { restrained } from "@/lib/motion/physics";
 import { cn } from "@/lib/utils";
 
-function stepIndex(id: TimelineStepId) {
-  return TIMELINE_STEPS.findIndex((s) => s.id === id);
+const RAIL = [
+  { stage: "queued", label: "Queued" },
+  { stage: "loading_model", label: "Load weights" },
+  { stage: "running_model", label: "Segment" },
+  { stage: "clinical_summary", label: "Volumes" },
+] as const;
+
+function TimeBar({ run }: { run: ModelRun }) {
+  const model = publishedModel(run.modelId);
+  if (!model) return null;
+  const { low, high } = model.expectedCpuSeconds;
+  const span = Math.max(high * 1.25, run.elapsedSec * 1.08);
+  const over = run.elapsedSec > high;
+  const fill = useSpring({
+    scale: Math.min(1, run.elapsedSec / span),
+    config: { tension: 180, friction: 28, precision: 0.001 },
+  });
+
+  return (
+    <div>
+      <div
+        className="relative h-2 overflow-hidden rounded-full bg-surface-muted"
+        role="meter"
+        aria-valuemin={0}
+        aria-valuemax={high}
+        aria-valuenow={Math.round(run.elapsedSec)}
+        aria-label="Elapsed time against the registry CPU range"
+      >
+        <div
+          aria-hidden
+          className="absolute inset-y-0 bg-primary/15"
+          style={{ left: `${(low / span) * 100}%`, width: `${((high - low) / span) * 100}%` }}
+        />
+        <animated.div
+          className={cn(
+            "absolute inset-y-0 left-0 w-full origin-left rounded-full",
+            run.status === "failed" ? "bg-danger" : over ? "bg-warning" : "bg-primary",
+          )}
+          style={{ transform: fill.scale.to((scale) => `scaleX(${scale})`) }}
+        />
+      </div>
+      <p className="mt-1.5 flex justify-between text-[11px] text-muted-foreground tabular">
+        <span>
+          {formatClock(run.elapsedSec)} elapsed
+          {over && run.status === "running" ? ", longer than the registry timing" : ""}
+        </span>
+        <span>expected {formatDuration(low)}–{formatDuration(high)}</span>
+      </p>
+    </div>
+  );
 }
 
-function formatElapsed(ms: number) {
-  const s = Math.floor(ms / 1000);
-  const m = Math.floor(s / 60);
-  const rem = s % 60;
-  return `${String(m).padStart(2, "0")}:${String(rem).padStart(2, "0")}`;
+function StageRail({ run }: { run: ModelRun }) {
+  if (!run.stagesReported) {
+    return (
+      <p className="text-xs text-muted-foreground">
+        This API version has no job endpoint, so stages are not reported. The request is still running.
+      </p>
+    );
+  }
+  const activeIndex = RAIL.findIndex((s) => s.stage === run.stage);
+  const finished = run.status === "done";
+
+  return (
+    <ol className="grid grid-cols-4 gap-1.5" aria-label="Stages">
+      {RAIL.map((step, index) => {
+        const record = run.stages.find((s) => s.stage === step.stage);
+        const done = finished || Boolean(record?.done) || (activeIndex >= 0 && index < activeIndex);
+        const current = run.status === "running" && step.stage === run.stage;
+        return (
+          <li key={step.stage} className="min-w-0">
+            <StageMark done={done} current={current} />
+            <p
+              className={cn(
+                "mt-1.5 truncate text-[11px]",
+                current ? "font-medium text-foreground" : done ? "text-foreground" : "text-muted-foreground",
+              )}
+              aria-current={current ? "step" : undefined}
+            >
+              {step.label}
+            </p>
+            <p className="text-[11px] text-muted-foreground tabular">
+              {done && record ? formatDuration(record.seconds) : current ? "now" : "\u00a0"}
+            </p>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function StageMark({ done, current }: { done: boolean; current: boolean }) {
+  const springs = useSpring({ scale: done ? 1 : 0, config: restrained });
+  return (
+    <div className="relative h-1 overflow-hidden rounded-full bg-surface-muted">
+      <animated.div
+        className="absolute inset-0 origin-left bg-primary"
+        style={{ transform: springs.scale.to((scale) => `scaleX(${scale})`) }}
+      />
+      {current ? <StageSweep /> : null}
+    </div>
+  );
+}
+
+function RunRow({ run }: { run: ModelRun }) {
+  const model = publishedModel(run.modelId);
+  return (
+    <li className={cn("border-b border-border px-4 py-4 last:border-b-0", run.status === "waiting" && "opacity-60")}>
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <p className="text-sm font-semibold">{model?.name ?? run.modelId}</p>
+        <span
+          className={cn(
+            "inline-flex items-center gap-1 text-xs",
+            run.status === "done" && "text-success",
+            run.status === "failed" && "text-danger",
+            run.status === "running" && "text-primary",
+            run.status === "waiting" && "text-muted-foreground",
+          )}
+        >
+          {run.status === "done" ? <Check className="size-3.5" aria-hidden /> : null}
+          {run.status === "failed" ? <CircleAlert className="size-3.5" aria-hidden /> : null}
+          {run.status === "waiting"
+            ? "Waiting"
+            : run.status === "running"
+              ? "Running"
+              : run.status === "done"
+                ? `Done in ${formatDuration(run.elapsedSec)}`
+                : "Failed"}
+        </span>
+      </div>
+      {run.status === "waiting" ? null : (
+        <div className="space-y-3">
+          <StageRail run={run} />
+          <TimeBar run={run} />
+          {run.error ? (
+            <p className="rounded-md bg-danger/10 px-3 py-2 text-xs text-danger" role="alert">
+              {run.error}
+            </p>
+          ) : null}
+        </div>
+      )}
+    </li>
+  );
+}
+
+function RunTrace({ runs }: { runs: ModelRun[] }) {
+  const transitions = useTransition(runs.length === 0 ? "empty" : "runs", {
+    from: { opacity: 0 },
+    enter: { opacity: 1 },
+    leave: { opacity: 0 },
+    config: restrained,
+    exitBeforeEnter: true,
+  });
+
+  return transitions((style, mode) =>
+    mode === "empty" ? (
+      <animated.div
+        style={{ opacity: style.opacity }}
+        className="rounded-lg border border-dashed border-border-strong px-5 py-8 text-sm text-muted-foreground"
+      >
+        <p className="font-medium text-foreground">Nothing has run yet.</p>
+        <p className="mt-1">
+          Each model reports its stage here as the server works: queued, loading weights, segmenting, and
+          computing volumes. The bar compares elapsed time with the CPU timing recorded in the model registry.
+        </p>
+      </animated.div>
+    ) : (
+      <animated.ol
+        style={{ opacity: style.opacity }}
+        className="overflow-hidden rounded-lg border border-border bg-surface"
+      >
+        {runs.map((run) => (
+          <RunRow key={run.modelId} run={run} />
+        ))}
+      </animated.ol>
+    ),
+  );
 }
 
 export function ProgressSection() {
+  const runs = useWorkspaceStore((s) => s.runs);
   const phase = useWorkspaceStore((s) => s.phase);
-  const step = useWorkspaceStore((s) => s.timelineStep);
   const elapsedMs = useWorkspaceStore((s) => s.elapsedMs);
-  const mode = useWorkspaceStore((s) => s.mode);
   const errorMessage = useWorkspaceStore((s) => s.errorMessage);
-  const progressLabel = useWorkspaceStore((s) => s.progressLabel);
-
-  const visible = phase === "running" || phase === "complete" || phase === "error";
-  const current = stepIndex(step);
-
-  if (!visible) return null;
 
   return (
-    <section id="progress" className="scroll-mt-20 px-4 py-10 sm:px-6">
-      <div className="mx-auto max-w-3xl">
-        <h2 className="mb-2 text-center text-2xl font-semibold tracking-tight">
-          Live Analysis Timeline
-        </h2>
-        <p className="mb-8 text-center text-sm text-muted-foreground">
-          {mode === "compare"
-            ? "Running your selected models one after another via the live API (nnU-Net models may take several minutes each)."
-            : mode === "ssl" || mode === "nnunet" || mode === "semi"
-              ? "Live progress while the API runs nnU-Net (may take several minutes on CPU)."
-              : "Live progress while the API runs real inference on your CT."}
-        </p>
-
-        <div className="glass-strong rounded-3xl p-6 sm:p-8">
-          <div className="mb-6 flex items-center justify-between text-sm">
-            <span className="text-muted-foreground">Elapsed</span>
-            <span className="font-mono text-primary">{formatElapsed(elapsedMs)}</span>
-          </div>
-          {progressLabel ? (
-            <p className="mb-6 text-sm text-primary" role="status">
-              {progressLabel}
-            </p>
-          ) : null}
-
-          <ol className="space-y-0">
-            {TIMELINE_STEPS.map((item, index) => {
-              const done = index < current || phase === "complete";
-              const active = index === current && phase === "running";
-              return (
-                <li key={item.id} className="relative flex gap-4 pb-6 last:pb-0">
-                  {index < TIMELINE_STEPS.length - 1 && (
-                    <span
-                      aria-hidden
-                      className={cn(
-                        "absolute left-[15px] top-8 h-[calc(100%-1.5rem)] w-px",
-                        done || active ? "bg-primary/50" : "bg-border",
-                      )}
-                    />
-                  )}
-                  <span
-                    className={cn(
-                      "relative z-10 mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full border text-xs font-medium",
-                      done && "border-primary bg-primary text-primary-foreground",
-                      active && "border-primary bg-primary/20 text-primary",
-                      !done && !active && "border-border bg-surface-muted text-muted-foreground",
-                    )}
-                  >
-                    {done && !active ? (
-                      <Check className="size-4" />
-                    ) : (
-                      <span>{index + 1}</span>
-                    )}
-                    {active && (
-                      <motion.span
-                        className="absolute inset-0 rounded-full border border-primary"
-                        animate={{ scale: [1, 1.35], opacity: [0.6, 0] }}
-                        transition={{ repeat: Infinity, duration: 1.4 }}
-                      />
-                    )}
-                  </span>
-                  <div className="pt-1">
-                    <p
-                      className={cn(
-                        "text-sm font-medium",
-                        active || done ? "text-foreground" : "text-muted-foreground",
-                      )}
-                    >
-                      {item.label}
-                    </p>
-                    {active && (
-                      <motion.p
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        className="mt-0.5 text-xs text-primary"
-                      >
-                        In progress…
-                      </motion.p>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-
-          <AnimatePresence>
-            {errorMessage && (
-              <motion.p
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                className="mt-6 rounded-2xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-danger"
-                role="alert"
-              >
-                {errorMessage}
-              </motion.p>
-            )}
-          </AnimatePresence>
-        </div>
+    <div id="run-trace" className="scroll-mt-28" aria-live="polite">
+      <div className="mb-3 flex items-baseline justify-between">
+        <h3 className="font-sans text-[0.95rem] font-semibold tracking-normal">Run Trace</h3>
+        {runs.length ? (
+          <span className="text-xs text-muted-foreground tabular">total {formatClock(elapsedMs / 1000)}</span>
+        ) : null}
       </div>
-    </section>
+      <RunTrace runs={runs} />
+      {phase === "error" && errorMessage && !runs.some((r) => r.error) ? (
+        <p className="mt-3 rounded-md bg-danger/10 px-3 py-2 text-sm text-danger" role="alert">
+          {errorMessage}
+        </p>
+      ) : null}
+    </div>
   );
 }

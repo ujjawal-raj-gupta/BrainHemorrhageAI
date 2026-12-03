@@ -1,0 +1,15 @@
+{
+ "case": "all_classes",
+ "slice_index": 24,
+ "classes_on_slice": [
+  2,
+  4,
+  5
+ ],
+ "split": "train",
+ "hu_window": [
+  -40,
+  120
+ ],
+ "source": "data/demo/01_all_classes + data/demo/ground_truth (expert mask)"
+}

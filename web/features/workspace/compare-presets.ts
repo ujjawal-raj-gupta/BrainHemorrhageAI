@@ -20,44 +20,16 @@ export const COMPARE_PRESETS: {
 }[] = [
   {
     id: "all",
-    label: "All 4 models — MONAI, nnU-Net, nnU-Net Ensemble, SSL",
-    modelIds: [
-      API_MODEL_IDS.monai,
-      API_MODEL_IDS.nnunet,
-      API_MODEL_IDS.ssl,
-      API_MODEL_IDS.semi,
-    ],
+    label: "All four: MONAI, nnU-Net, nnU-Net Ensemble, SSL",
+    modelIds: [API_MODEL_IDS.monai, API_MODEL_IDS.nnunet, API_MODEL_IDS.ssl, API_MODEL_IDS.semi],
   },
-  {
-    id: "monai-nnunet",
-    label: "MONAI + nnU-Net",
-    modelIds: [API_MODEL_IDS.monai, API_MODEL_IDS.nnunet],
-  },
-  {
-    id: "monai-ssl",
-    label: "MONAI + nnU-Net Ensemble",
-    modelIds: [API_MODEL_IDS.monai, API_MODEL_IDS.ssl],
-  },
-  {
-    id: "nnunet-ssl",
-    label: "nnU-Net + nnU-Net Ensemble",
-    modelIds: [API_MODEL_IDS.nnunet, API_MODEL_IDS.ssl],
-  },
-  {
-    id: "ssl-semi",
-    label: "nnU-Net Ensemble + SSL",
-    modelIds: [API_MODEL_IDS.ssl, API_MODEL_IDS.semi],
-  },
-  {
-    id: "nnunet-semi",
-    label: "nnU-Net + SSL",
-    modelIds: [API_MODEL_IDS.nnunet, API_MODEL_IDS.semi],
-  },
+  { id: "monai-nnunet", label: "MONAI and nnU-Net", modelIds: [API_MODEL_IDS.monai, API_MODEL_IDS.nnunet] },
+  { id: "monai-ssl", label: "MONAI and nnU-Net Ensemble", modelIds: [API_MODEL_IDS.monai, API_MODEL_IDS.ssl] },
+  { id: "nnunet-ssl", label: "nnU-Net and nnU-Net Ensemble", modelIds: [API_MODEL_IDS.nnunet, API_MODEL_IDS.ssl] },
+  { id: "ssl-semi", label: "nnU-Net Ensemble and SSL", modelIds: [API_MODEL_IDS.ssl, API_MODEL_IDS.semi] },
+  { id: "nnunet-semi", label: "nnU-Net and SSL", modelIds: [API_MODEL_IDS.nnunet, API_MODEL_IDS.semi] },
 ];
 
 export function modelIdsForPreset(preset: ComparePresetId): string[] {
-  return (
-    COMPARE_PRESETS.find((p) => p.id === preset)?.modelIds ??
-    COMPARE_PRESETS[0].modelIds
-  );
+  return COMPARE_PRESETS.find((p) => p.id === preset)?.modelIds ?? COMPARE_PRESETS[0].modelIds;
 }

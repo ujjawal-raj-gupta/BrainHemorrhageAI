@@ -1,5 +1,14 @@
-# Locked intensity window (Wu et al., BHSD arXiv:2308.11298, Section 3.0.2):
+# MONAI intensity path only (Wu et al., BHSD arXiv:2308.11298, Section 3.0.2):
 #   truncate HU to [-40, 120]; normalize as (HU - 40) / 80
+#
+# nnU-Net does not use this file. Dataset501 and Dataset502 plans both record
+# normalization_schemes: CTNormalization and foreground HU down to -3024,
+# which is outside [-40, 120]. Their stored clip percentiles are:
+#   Dataset501 fold 0: 0.5th 14 HU, 99.5th 89 HU, mean 47.8915, std 18.5893
+#   Dataset502:        0.5th 15 HU, 99.5th 92 HU, mean 54.2377, std 142.3283
+# Plans: reports/external_dataset/seg_cq500/parity/_direct/nnunet_fold0/plans.json
+#        config/models/nnunet_dataset502_semi/plans.json
+# Do not describe the four models as sharing one intensity window.
 #
 # window_level / window_width: radiological brain window reference (Chilamkurthy et al.,
 # RSNA ICH, PMC8377493). Active clipping uses clip_min / clip_max when both are set.

@@ -1,0 +1,6 @@
+model_id,case_id,reference,fresh_binary_dice,stored_binary_dice,abs_diff,label_voxels_differing,pass,git_sha
+monai_best30h,ID_0237f3c9_ID_40015688b9.nii.gz,stored internal MONAI prediction (monai_label192_preds),0.8174750463961479,0.8174750463961479,0.0,0,True,8b68a979c34951e1ce49c42445d9e3c0c5997cbf
+monai_best30h,ID_029ebbea_ID_563afa0901.nii.gz,stored internal MONAI prediction (monai_label192_preds),0.7555714961117723,0.7555714961117723,0.0,0,True,8b68a979c34951e1ce49c42445d9e3c0c5997cbf
+monai_best30h,ID_02b882cc_ID_a4892e60ae.nii.gz,stored internal MONAI prediction (monai_label192_preds),0.8333264740985495,0.8333264740985495,0.0,0,True,8b68a979c34951e1ce49c42445d9e3c0c5997cbf
+monai_best30h,ID_02f779fb_ID_c4d7f33559.nii.gz,stored internal MONAI prediction (monai_label192_preds),0.756419763258356,0.756419763258356,0.0,0,True,8b68a979c34951e1ce49c42445d9e3c0c5997cbf
+monai_best30h,ID_041e6601_ID_1fa1d20bba.nii.gz,stored internal MONAI prediction (monai_label192_preds),0.7775537415850922,0.7775537415850922,0.0,0,True,8b68a979c34951e1ce49c42445d9e3c0c5997cbf
